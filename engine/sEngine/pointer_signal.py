@@ -13,15 +13,14 @@ from scapy.sendrecv import AsyncSniffer, sniff
 
 from engine.arp_anchor import ARP_ANCHOR_FILTER, get_arp_anchor
 from engine.periodic_counter import (
+    GROUP_CONTROL_RETRY_SECONDS,
     GROUP_MODE,
-    PERIODIC_MODE,
-    SYNCED_CLOCK_MODE,
     UTC_COUNTER_MODES,
+    UTC_MODE,
     UTC_POINTER_SEND_MAX_PHASE_SECONDS,
     UTC_POINTER_SEND_MIN_PHASE_SECONDS,
     UTC_START_LEAD_TICKS,
     UTC_TICK_PHASE_SECONDS,
-    is_utc_minute_anchor_epoch,
     next_utc_minute_anchor_epoch,
     utc_tick_epoch,
 )
@@ -44,15 +43,11 @@ class PointerSignalSender:
         iface=None,
         message_bits="",
         output_file=SIGNAL_LOG_FILE,
-        counter_mode=PERIODIC_MODE,
+        counter_mode=UTC_MODE,
     ):
         if not message_bits or any(bit not in "01" for bit in message_bits):
             raise ValueError("message_bits must be a non-empty binary string")
-        if counter_mode not in (
-            PERIODIC_MODE,
-            SYNCED_CLOCK_MODE,
-            *UTC_COUNTER_MODES,
-        ):
+        if counter_mode not in UTC_COUNTER_MODES:
             raise ValueError(f"unsupported counter mode: {counter_mode!r}")
 
         self.iface = iface if iface is not None else conf.iface
@@ -62,6 +57,7 @@ class PointerSignalSender:
         self.source_ip = get_if_addr(self.iface)
         self.source_mac = get_if_hwaddr(self.iface)
         self.output_file = Path(output_file)
+        self._record_lock = threading.Lock()
         self._group_response_events = {}
         self._group_responses = {}
         self._group_response_lock = threading.Lock()
@@ -102,21 +98,7 @@ class PointerSignalSender:
                 f"group_window_index={attempt['group_window_index']}",
                 f"group_window_count={attempt['group_window_count']}",
                 f"group_end={int(attempt['group_end'])}",
-                f"group_start_tick_epoch={attempt['group_start_tick_epoch']}",
             ])
-        if self.counter_mode in UTC_COUNTER_MODES:
-            sample = attempt.get("sample")
-            tick_epoch = (
-                sample.get("clock_tick_epoch")
-                if isinstance(sample, dict)
-                else None
-            )
-            if isinstance(tick_epoch, bool) or not isinstance(tick_epoch, int):
-                raise ValueError(
-                    "UTC pointer requires the matched sample's tick epoch"
-                )
-            txt_fields.append(f"tick_epoch={tick_epoch}")
-
         return self._build_mdns_packet(event_id, txt_fields)
 
     def _build_mdns_packet(self, event_id, txt_fields):
@@ -137,17 +119,22 @@ class PointerSignalSender:
         )
 
     def _append_record(self, record):
-        self.output_file.parent.mkdir(parents=True, exist_ok=True)
-        if self.output_file.exists():
-            with self.output_file.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-            records = data.get("signals", []) if isinstance(data, dict) else []
-        else:
-            records = []
+        with self._record_lock:
+            self.output_file.parent.mkdir(parents=True, exist_ok=True)
+            if self.output_file.exists():
+                with self.output_file.open("r", encoding="utf-8") as f:
+                    data = json.load(f)
+                records = (
+                    data.get("signals", [])
+                    if isinstance(data, dict)
+                    else []
+                )
+            else:
+                records = []
 
-        records.append(record)
-        with self.output_file.open("w", encoding="utf-8") as f:
-            json.dump({"signals": records}, f, indent=2)
+            records.append(record)
+            with self.output_file.open("w", encoding="utf-8") as f:
+                json.dump({"signals": records}, f, indent=2)
 
     def _send_packet(self, packet, record):
         try:
@@ -205,7 +192,11 @@ class PointerSignalSender:
                     SIGNAL_SIGNATURE in values
                     and metadata.get("counter_mode") == GROUP_MODE
                     and metadata.get("signal_type")
-                    in ("group_complete", "group_replay")
+                    in (
+                        "group_complete",
+                        "group_replay",
+                        "group_unsolved",
+                    )
                     and metadata.get("target_session_id") == self.session_id
                 ):
                     try:
@@ -238,6 +229,13 @@ class PointerSignalSender:
                         "action": metadata["signal_type"].replace(
                             "group_", ""
                         ),
+                        "event_id": metadata.get("event_id"),
+                        "receiver_ip": packet[IP].src,
+                        "receiver_mac": (
+                            packet[Ether].src
+                            if packet.haslayer(Ether)
+                            else None
+                        ),
                         "resume_at_epoch": resume_at_epoch,
                         "receiver_session_id": metadata.get(
                             "receiver_session_id"
@@ -248,6 +246,30 @@ class PointerSignalSender:
                         "next_group_attempt": next_group_attempt,
                         "final_group": final_group,
                     }
+                    self._append_record({
+                        "event_id": response["event_id"],
+                        "session_id": self.session_id,
+                        "direction": "received",
+                        "timestamp": datetime.now().isoformat(
+                            timespec="milliseconds"
+                        ),
+                        "interface": self.iface,
+                        "source_ip": response["receiver_ip"],
+                        "source_mac": response["receiver_mac"],
+                        "receiver_ip": response["receiver_ip"],
+                        "receiver_mac": response["receiver_mac"],
+                        "destination_ip": packet[IP].dst,
+                        "destination_port": packet[UDP].dport,
+                        "counter_mode": GROUP_MODE,
+                        "signal_type": metadata["signal_type"],
+                        "group_index": key[0],
+                        "group_attempt": key[1],
+                        "resume_at_epoch": resume_at_epoch,
+                        "final_group": final_group,
+                        "receive_status": "accepted",
+                        "wire_frame_hex": bytes(packet).hex(),
+                    })
+                    self._send_group_control_ack(response)
                     with self._group_response_lock:
                         active_key = self._active_group_response_key
                         response_event = self._group_response_events.get(
@@ -263,6 +285,56 @@ class PointerSignalSender:
                             response_event.set()
                 return
             answer = answer.payload
+
+    def _send_group_control_ack(self, response):
+        """Acknowledge a receiver control; duplicate controls get duplicate ACKs."""
+        receiver_session_id = response.get("receiver_session_id")
+        if not receiver_session_id:
+            return
+        action = response["action"]
+        event_id = (
+            f"s{self.session_id}-g{response['group_index'] + 1}"
+            f"-a{response['group_attempt']}-ack-{action}"
+        )
+        fields = [
+            SIGNAL_SIGNATURE,
+            f"event_id={event_id}",
+            f"counter_mode={GROUP_MODE}",
+            "signal_type=group_control_ack",
+            f"sender_session_id={self.session_id}",
+            f"target_session_id={receiver_session_id}",
+            f"group_index={response['group_index']}",
+            f"group_attempt={response['group_attempt']}",
+            f"control_type={action}",
+            f"next_group_index={response['next_group_index']}",
+            f"next_group_attempt={response['next_group_attempt']}",
+            f"resume_at_epoch={response['resume_at_epoch']}",
+            f"final_group={int(response['final_group'])}",
+        ]
+        packet = self._build_mdns_packet(event_id, fields)
+        record = {
+            "event_id": event_id,
+            "session_id": self.session_id,
+            "timestamp": datetime.now().isoformat(timespec="milliseconds"),
+            "interface": self.iface,
+            "source_ip": self.source_ip,
+            "source_mac": self.source_mac,
+            "receiver_ip": response.get("receiver_ip"),
+            "receiver_mac": response.get("receiver_mac"),
+            "destination_ip": MDNS_GROUP_IP,
+            "destination_port": MDNS_PORT,
+            "counter_mode": GROUP_MODE,
+            "signal_type": "group_control_ack",
+            "control_type": action,
+            "group_index": response["group_index"],
+            "group_attempt": response["group_attempt"],
+            "wire_frame_hex": bytes(packet).hex(),
+            "send_status": "sent",
+        }
+        try:
+            self._send_packet(packet, record)
+        except Exception as exc:
+            print(f"       - group control ACK failed: {exc}", flush=True)
 
     def _start_group_response_listener(self):
         if (
@@ -319,7 +391,7 @@ class PointerSignalSender:
         group_window_count,
         message_bit_length,
     ):
-        """Wait for the receiver's one-time completion or replay pointer."""
+        """Wait for receiver control while keeping the data counter paused."""
         if self.counter_mode != GROUP_MODE:
             return None
 
@@ -335,7 +407,7 @@ class PointerSignalSender:
             "sender counter is paused until the receiver replies.",
             flush=True,
         )
-        while not response_event.wait(0.5):
+        while not response_event.wait(0.25):
             pass
 
         with self._group_response_lock:
@@ -348,13 +420,24 @@ class PointerSignalSender:
                 f"{response['group_index'] + 1} complete.",
                 flush=True,
             )
-        else:
+        elif response["action"] == "replay":
             print(
                 f"Receiver requested group "
                 f"{response['next_group_index'] + 1}, attempt "
                 f"{response['next_group_attempt']}.",
                 flush=True,
             )
+        else:
+            print(
+                f"Receiver marked group {response['group_index'] + 1} "
+                "unsolved.",
+                flush=True,
+            )
+
+        if response["final_group"]:
+            # Keep the response listener alive through one control-retry
+            # interval so a lost final ACK can be sent again on a duplicate.
+            time.sleep(GROUP_CONTROL_RETRY_SECONDS + 1)
         return response
 
     def send_for_match(self, attempt):
@@ -416,59 +499,51 @@ class PointerSignalSender:
         return None
 
     def send_start_signal(self):
-        self._start_group_response_listener()
-        if self.counter_mode == SYNCED_CLOCK_MODE:
+        if self.counter_mode == GROUP_MODE:
             print(
-                "Synchronized clock mode: sniffing for a broadcast ARP "
-                "directly; no startup mDNS arm will be sent.",
+                "Sending startup mDNS arm with the next UTC :00 anchor, "
+                "then waiting for broadcast ARP...",
                 flush=True,
             )
-        else:
-            if self.counter_mode == GROUP_MODE:
-                print(
-                    "Sending startup mDNS arm with the next UTC :00 anchor, "
-                    "then waiting for broadcast ARP...",
-                    flush=True,
-                )
-                return self._send_group_startup_arm_and_wait_arp()
-            print(
-                "Sending startup mDNS arm before waiting for a broadcast "
-                "ARP anchor...",
-                flush=True,
-            )
-            arm_event_id = f"s{self.session_id}-periodic-arm"
-            arm_packet = self._build_mdns_packet(
-                arm_event_id,
-                [
-                    SIGNAL_SIGNATURE,
-                    f"event_id={arm_event_id}",
-                    f"counter_mode={self.counter_mode}",
-                    "signal_type=arm",
-                ],
-            )
-            arm_record = {
-                "event_id": arm_event_id,
-                "session_id": self.session_id,
-                "timestamp": datetime.now().isoformat(timespec="milliseconds"),
-                "interface": self.iface,
-                "source_ip": self.source_ip,
-                "source_mac": self.source_mac,
-                "destination_ip": MDNS_GROUP_IP,
-                "destination_port": MDNS_PORT,
-                "counter_mode": self.counter_mode,
-                "signal_type": "arm",
-                "wire_frame_hex": bytes(arm_packet).hex(),
-                "send_status": "sent",
-            }
-            self._send_packet(arm_packet, arm_record)
-            print(f"Startup mDNS arm sent for {arm_event_id}", flush=True)
+            return self._send_group_startup_arm_and_wait_arp()
+        print(
+            "Sending startup mDNS arm before waiting for a broadcast "
+            "ARP anchor...",
+            flush=True,
+        )
+        arm_event_id = f"s{self.session_id}-periodic-arm"
+        arm_packet = self._build_mdns_packet(
+            arm_event_id,
+            [
+                SIGNAL_SIGNATURE,
+                f"event_id={arm_event_id}",
+                f"counter_mode={self.counter_mode}",
+                "signal_type=arm",
+            ],
+        )
+        arm_record = {
+            "event_id": arm_event_id,
+            "session_id": self.session_id,
+            "timestamp": datetime.now().isoformat(timespec="milliseconds"),
+            "interface": self.iface,
+            "source_ip": self.source_ip,
+            "source_mac": self.source_mac,
+            "destination_ip": MDNS_GROUP_IP,
+            "destination_port": MDNS_PORT,
+            "counter_mode": self.counter_mode,
+            "signal_type": "arm",
+            "wire_frame_hex": bytes(arm_packet).hex(),
+            "send_status": "sent",
+        }
+        self._send_packet(arm_packet, arm_record)
+        print(f"Startup mDNS arm sent for {arm_event_id}", flush=True)
 
         print("Waiting for a broadcast ARP frame...", flush=True)
         anchor_observed_at = []
 
         def record_anchor_observation(_packet):
             if not anchor_observed_at:
-                anchor_observed_at.append((time.perf_counter(), time.time()))
+                anchor_observed_at.append(time.time())
 
         anchor_packets = sniff(
             iface=self.iface,
@@ -490,14 +565,9 @@ class PointerSignalSender:
             f"id={anchor['anchor_id']}).",
             flush=True,
         )
-        anchor_perf_counter, anchor_wallclock = anchor_observed_at[0]
+        anchor_wallclock = anchor_observed_at[0]
         start_at_epoch = None
-        if self.counter_mode == SYNCED_CLOCK_MODE:
-            start_at_epoch = next_minute_epoch(anchor_wallclock)
-        elif self.counter_mode in UTC_COUNTER_MODES:
-            start_at_epoch = (
-                utc_tick_epoch(anchor_wallclock) + UTC_START_LEAD_TICKS
-            )
+        start_at_epoch = utc_tick_epoch(anchor_wallclock) + UTC_START_LEAD_TICKS
 
         event_id = f"s{self.session_id}-periodic-start"
         start_fields = [
@@ -507,8 +577,7 @@ class PointerSignalSender:
             "signal_type=start",
             f"anchor_id={anchor['anchor_id']}",
         ]
-        if start_at_epoch is not None:
-            start_fields.append(f"start_at_epoch={start_at_epoch}")
+        start_fields.append(f"start_at_epoch={start_at_epoch}")
         packet = self._build_mdns_packet(
             event_id,
             start_fields,
@@ -528,31 +597,17 @@ class PointerSignalSender:
             "wire_frame_hex": bytes(packet).hex(),
             "send_status": "sent",
         }
-        if start_at_epoch is not None:
-            record["start_at_epoch"] = start_at_epoch
+        record["start_at_epoch"] = start_at_epoch
         self._send_packet(packet, record)
-        if self.counter_mode in UTC_COUNTER_MODES:
-            start_at = datetime.fromtimestamp(
-                start_at_epoch + UTC_TICK_PHASE_SECONDS
-            ).isoformat(timespec="milliseconds")
-            print(
-                f"Startup pointer sent for {event_id}; both UTC counters "
-                f"will begin at {start_at}.",
-                flush=True,
-            )
-            return start_at_epoch
-        if start_at_epoch is not None:
-            start_at = datetime.fromtimestamp(start_at_epoch).isoformat(
-                timespec="seconds"
-            )
-            print(
-                f"Startup pointer sent for {event_id}; synchronized counter "
-                f"will start at {start_at}.",
-                flush=True,
-            )
-            return start_at_epoch
-        print(f"Startup pointer sent for {event_id}")
-        return anchor_perf_counter
+        start_at = datetime.fromtimestamp(
+            start_at_epoch + UTC_TICK_PHASE_SECONDS
+        ).isoformat(timespec="milliseconds")
+        print(
+            f"Startup pointer sent for {event_id}; both UTC counters "
+            f"will begin at {start_at}.",
+            flush=True,
+        )
+        return start_at_epoch
 
     def _send_group_startup_arm_and_wait_arp(self):
         """Announce the shared UTC start epoch before both sides observe ARP."""
@@ -596,7 +651,7 @@ class PointerSignalSender:
 
             def record_anchor_observation(_packet):
                 if not anchor_observed_at:
-                    anchor_observed_at.append((time.perf_counter(), time.time()))
+                    anchor_observed_at.append(time.time())
 
             anchor_packets = sniff(
                 iface=self.iface,
@@ -611,7 +666,7 @@ class PointerSignalSender:
             if anchor is None:
                 raise RuntimeError("Captured ARP frame is not a valid broadcast anchor.")
 
-            _anchor_perf_counter, anchor_wallclock = anchor_observed_at[0]
+            anchor_wallclock = anchor_observed_at[0]
             if start_at_epoch <= utc_tick_epoch(anchor_wallclock):
                 print(
                     "The shared UTC start epoch passed before ARP arrived; "

@@ -2,7 +2,7 @@
 
 import json
 
-from engine.periodic_counter import OUTPUT_BITS, PERIODIC_COUNTER_MODES
+from engine.periodic_counter import OUTPUT_BITS, UTC_COUNTER_MODES
 
 NIBBLE_SPACE = 2 ** OUTPUT_BITS
 
@@ -11,7 +11,7 @@ def transform_records(records):
     """Copy validated periodic counter values directly into bit records."""
     transformed = []
     for record in records:
-        if record.get("counter_mode") not in PERIODIC_COUNTER_MODES:
+        if record.get("counter_mode") not in UTC_COUNTER_MODES:
             raise ValueError("History bits require a periodic counter record")
 
         counter = record.get("counter")
@@ -37,7 +37,7 @@ def transform_json_file(input_path, output_path, verbose=True):
     with open(input_path, "r", encoding="utf-8") as handle:
         data = json.load(handle)
 
-    if data.get("counter_mode") not in PERIODIC_COUNTER_MODES:
+    if data.get("counter_mode") not in UTC_COUNTER_MODES:
         raise ValueError(
             "Only periodic counter history is supported; PoI-derived packet "
             "history cannot be converted to history bits."

@@ -1,7 +1,6 @@
 """Tangkap anchor ARP dan pointer Periodic-B untuk menghubungkan counter."""
 
 import json
-import math
 import queue
 import threading
 import time
@@ -18,17 +17,19 @@ from scapy.sendrecv import AsyncSniffer
 from engine.arp_anchor import ARP_ANCHOR_FILTER, get_arp_anchor
 from engine.interface_utils import describe_interface
 from engine.periodic_counter import (
+    GROUP_BUFFER_SECONDS,
+    GROUP_CONTROL_RETRY_SECONDS,
+    GROUP_COUNTER_SECONDS,
     GROUP_MODE,
+    GROUP_POINTER_ARRIVAL_GRACE_SECONDS,
     GROUP_RETRY_TIMEOUT_SECONDS,
     GROUP_RETRY_SILENCE_SECONDS,
+    GROUP_SLOT_SECONDS,
     GROUP_WINDOW_COUNT,
     OUTPUT_BITS,
-    PERIODIC_COUNTER_INTERVAL_SECONDS,
-    PERIODIC_MODE,
-    SYNCED_CLOCK_MODE,
     UTC_COUNTER_MODES,
+    UTC_MODE,
     UTC_TICK_PHASE_SECONDS,
-    PeriodicCounterState,
     counter_for_utc_tick,
     is_utc_minute_anchor_epoch,
     next_utc_minute_anchor_epoch,
@@ -64,18 +65,11 @@ class ReceiverHistoryExtractor:
         log_path,
         secret_bits_path,
         pointer_source_ip,
-        counter_mode=PERIODIC_MODE,
+        counter_mode=UTC_MODE,
     ):
         """Hubungkan recognizer, buffer, dan penyimpan secret untuk satu interface."""
-        if counter_mode not in (
-            PERIODIC_MODE,
-            SYNCED_CLOCK_MODE,
-            *UTC_COUNTER_MODES,
-        ):
-            raise ValueError(
-                "Receiver supports legacy, synchronized clock, UTC, "
-                "or UTC group mode"
-            )
+        if counter_mode not in UTC_COUNTER_MODES:
+            raise ValueError("Receiver supports UTC or UTC group mode")
         self.iface = iface
         self.counter_mode = counter_mode
         self.store = ReceiverHistoryStore(
@@ -87,16 +81,17 @@ class ReceiverHistoryExtractor:
         self.pointer_recognizer = PointerRecognizer(pointer_source_ip)
         self.session_id = uuid.uuid4().hex
         self.sample_count = 0
+        self._group_display_sample_count = 0
         self.captured_packet_count = 0
         self.recognized_pointer_count = 0
         self.recognition_rejections = {}
-        self._counter_state = PeriodicCounterState()
-        self._next_periodic_tick = None
-        self._next_periodic_tick_epoch = None
         self._next_utc_tick_epoch = None
         self._utc_start_tick_epoch = None
         self._group_counter_anchor_epoch = None
-        self._startup_armed = counter_mode == SYNCED_CLOCK_MODE
+        self._group_counter_end_epoch = None
+        self._group_buffer_end_epoch = None
+        self._group_total_count = 0
+        self._startup_armed = False
         self._startup_start_at_epoch = None
         self._startup_sender_session_id = None
         self._startup_message_bit_length = None
@@ -107,6 +102,8 @@ class ReceiverHistoryExtractor:
         self._observed_arp_anchors = OrderedDict()
         self._group_retry_pending = False
         self._group_retry_pause_after_epoch = None
+        self._group_control_retry_after_epoch = None
+        self._last_group_data_tick_epoch = None
         self._group_counter_paused = False
         self._group_resume_tick_epoch = None
         self._group_sender_session_id = None
@@ -117,14 +114,12 @@ class ReceiverHistoryExtractor:
         self._group_control_pending = None
         self._final_group_complete = False
         self._group_attempt_start_epochs = {}
-        self._observed_arp_anchor_perf_counters = {}
         self._queue = queue.Queue()
         self._worker = None
 
     def _on_sniff_packet(self, packet):
         """Antrekan frame dengan waktu kedatangannya agar worker menjaga urutan event."""
         self.captured_packet_count += 1
-        arrival_perf_counter = time.perf_counter()
         try:
             capture_timestamp = float(packet.time)
             wallclock = datetime.fromtimestamp(capture_timestamp).isoformat(
@@ -134,26 +129,25 @@ class ReceiverHistoryExtractor:
             capture_timestamp = time.time()
             wallclock = datetime.now().isoformat(timespec="milliseconds")
         self._queue.put(
-            (packet, wallclock, arrival_perf_counter, capture_timestamp)
+            (packet, wallclock, capture_timestamp)
         )
 
     def _record_periodic_value(self, clock_tick_epoch=None):
         """Buat satu nilai counter, simpan ke buffer, dan tulis ke log receiver."""
         self.sample_count += 1
-        if self.counter_mode in UTC_COUNTER_MODES and clock_tick_epoch is not None:
-            if self._utc_start_tick_epoch is None:
-                raise RuntimeError("UTC start tick has not been initialized")
-            counter_anchor_epoch = self._utc_start_tick_epoch
-            if self.counter_mode == GROUP_MODE:
-                if self._group_counter_anchor_epoch is None:
-                    raise RuntimeError("Group UTC anchor has not been initialized")
-                counter_anchor_epoch = self._group_counter_anchor_epoch
-            counter = counter_for_utc_tick(
-                clock_tick_epoch,
-                counter_anchor_epoch,
-            )
+        if self.counter_mode == GROUP_MODE:
+            self._group_display_sample_count += 1
+            display_sample_count = self._group_display_sample_count
         else:
-            counter = self._counter_state.next_value()
+            display_sample_count = self.sample_count
+        if clock_tick_epoch is None or self._utc_start_tick_epoch is None:
+            raise RuntimeError("UTC start tick has not been initialized")
+        counter_anchor_epoch = self._utc_start_tick_epoch
+        if self.counter_mode == GROUP_MODE:
+            if self._group_counter_anchor_epoch is None:
+                raise RuntimeError("Group UTC anchor has not been initialized")
+            counter_anchor_epoch = self._group_counter_anchor_epoch
+        counter = counter_for_utc_tick(clock_tick_epoch, counter_anchor_epoch)
         counter_bits = f"{counter:0{OUTPUT_BITS}b}"
         record = {
             "session_id": self.session_id,
@@ -168,7 +162,7 @@ class ReceiverHistoryExtractor:
             record["clock_tick_epoch"] = clock_tick_epoch
         self.store.add(record)
         print(
-            f"[{self.sample_count:04d}] PERIODIC counter={counter:02d} "
+            f"[{display_sample_count:04d}] PERIODIC counter={counter:02d} "
             f"- bits={counter_bits} "
             f"(buffer {len(self.store.newest_first)}/"
             f"{self.store.capacity})",
@@ -176,54 +170,9 @@ class ReceiverHistoryExtractor:
         )
 
     def _check_pointer_idle_timeout(self, clock_tick_epoch=None):
-        """Request a group replay after silence; stop ordinary modes on idle."""
+        """Apply the existing no-pointer stop only in ordinary UTC mode."""
         if self.counter_mode == GROUP_MODE:
-            if (
-                self._group_counter_paused
-                or self._group_retry_pause_after_epoch is None
-                or clock_tick_epoch is None
-                or clock_tick_epoch < self._group_retry_pause_after_epoch
-                or self._active_group is None
-            ):
-                return False
-            active = self._active_group
-            progress = self.secret_bits_store.group_progress(
-                active["sender_session_id"],
-                active["group_index"],
-                active["group_window_count"],
-            )
-            action = "complete" if progress["complete"] else "replay"
-            final_group = (
-                (active["group_index"] + 1) * GROUP_WINDOW_COUNT
-                >= (active["message_bit_length"] + OUTPUT_BITS - 1)
-                // OUTPUT_BITS
-            )
-            self._begin_group_control(
-                action=action,
-                active=active,
-                final_group=final_group if action == "complete" else False,
-            )
-            self.store.append_event({
-                "event_type": "group_silence_timeout",
-                "session_id": self.session_id,
-                "timestamp": timestamp_now(),
-                "idle_counter_samples": self.sample_count
-                - (self._last_pointer_sample_count or 0),
-                "silence_threshold_seconds": GROUP_RETRY_TIMEOUT_SECONDS,
-                "action": action,
-                "group_index": active["group_index"],
-                "group_attempt": active["group_attempt"],
-                "received_window_count": progress["received_window_count"],
-                "missing_window_indices": progress["missing_window_indices"],
-            })
-            print(
-                f"No sender pointer for {GROUP_RETRY_TIMEOUT_SECONDS} seconds; "
-                f"receiver sends one {action} pointer and pauses until "
-                "the shared UTC anchor.",
-                flush=True,
-            )
-            return True
-
+            return False
         if self._last_pointer_sample_count is None:
             return False
         idle_samples = self.sample_count - self._last_pointer_sample_count
@@ -237,16 +186,41 @@ class ReceiverHistoryExtractor:
             self._stop_requested.set()
         return False
 
-    def _begin_group_control(self, action, active, final_group=False):
-        """Pause sampling and send one receiver control pointer."""
-        if action not in ("complete", "replay"):
+    def _begin_group_control(
+        self,
+        action,
+        active,
+        final_group=False,
+        missing_window_indices=None,
+    ):
+        """Pause at a group boundary and send receiver control to the sender."""
+        if action not in ("complete", "replay", "unsolved"):
             raise ValueError(f"unsupported group control action: {action!r}")
+        if action == "replay" and active["group_attempt"] != 1:
+            raise ValueError("a group can only be replayed once")
         if action == "complete":
             next_group_index = active["group_index"] + 1
             next_group_attempt = 1
-        else:
+        elif action == "replay":
             next_group_index = active["group_index"]
             next_group_attempt = active["group_attempt"] + 1
+        else:
+            next_group_index = active["group_index"] + 1
+            next_group_attempt = 1
+
+        self.secret_bits_store.set_group_status(
+            sender_session_id=active["sender_session_id"],
+            group_index=active["group_index"],
+            group_window_count=active["group_window_count"],
+            message_bit_length=active["message_bit_length"],
+            status={
+                "complete": "complete",
+                "replay": "replaying",
+                "unsolved": "unsolved",
+            }[action],
+            attempt=active["group_attempt"],
+            missing_window_indices=missing_window_indices,
+        )
 
         resume_at_epoch = (
             0
@@ -260,12 +234,20 @@ class ReceiverHistoryExtractor:
             "next_group_index": next_group_index,
             "next_group_attempt": next_group_attempt,
             "resume_at_epoch": resume_at_epoch,
+            "acknowledged": False,
+            "send_count": 0,
         }
         self._group_counter_paused = True
+        self._group_display_sample_count = 0
         self._group_retry_pause_after_epoch = None
+        self._last_group_data_tick_epoch = None
         if final_group:
             self._next_utc_tick_epoch = None
             self._group_resume_tick_epoch = None
+            self._active_group = None
+            self._group_control_retry_after_epoch = (
+                utc_tick_epoch() + GROUP_CONTROL_RETRY_SECONDS
+            )
         else:
             self._group_resume_tick_epoch = resume_at_epoch
             self._group_counter_anchor_epoch = resume_at_epoch
@@ -293,15 +275,18 @@ class ReceiverHistoryExtractor:
             self._group_retry_pause_after_epoch = (
                 resume_at_epoch + GROUP_RETRY_SILENCE_SECONDS
             )
+            self._group_control_retry_after_epoch = (
+                resume_at_epoch + GROUP_CONTROL_RETRY_SECONDS
+            )
         self._send_group_control_pointer()
-        if final_group:
-            self._stop_requested.set()
 
     def _send_group_control_pointer(self):
-        """Send one receiver response when a group completes or times out."""
+        """Send or repeat the pending receiver control pointer."""
         pending = self._group_control_pending
         if pending is None:
             return
+
+        pending["send_count"] = pending.get("send_count", 0) + 1
 
         signal_type = f"group_{pending['action']}"
         event_id = (
@@ -355,149 +340,285 @@ class ReceiverHistoryExtractor:
             "next_group_attempt": pending["next_group_attempt"],
             "resume_at_epoch": pending["resume_at_epoch"],
             "final_group": pending["final_group"],
+            "transmission_no": pending["send_count"],
             "send_status": send_status,
             "wire_frame_hex": bytes(packet).hex(),
         })
 
-    def _emit_due_periodic_values(self, now_perf_counter, now_epoch=None):
-        """Keluarkan sampel yang jadwal intervalnya sudah tiba."""
-        if self.counter_mode in UTC_COUNTER_MODES:
-            if (
-                self._next_utc_tick_epoch is None
-                or self._stop_requested.is_set()
-            ):
-                return
-            if now_epoch is None:
-                now_epoch = time.time()
-            due_tick_epoch = utc_tick_epoch(now_epoch)
-            if (
-                self.counter_mode == GROUP_MODE
-                and self._group_counter_paused
-            ):
-                pending = self._group_control_pending
-                if (
-                    pending is None
-                    or pending["final_group"]
-                    or due_tick_epoch < pending["resume_at_epoch"]
-                ):
-                    return
-                self._group_counter_paused = False
-                self._group_resume_tick_epoch = None
-                print(
-                    "Receiver counter resumed at the shared UTC second-00 "
-                    f"anchor {pending['resume_at_epoch']}.",
-                    flush=True,
-                )
+    def _record_group_control_ack(self, pointer_record, timestamp):
+        """Stop control retransmission after the sender confirms receipt."""
+        pending = self._group_control_pending
+        if pending is None:
+            self._note_recognition_rejection(
+                "group control ACK arrived with no pending receiver control"
+            )
+            return
+
+        try:
+            group_index = int(pointer_record["group_index"])
+            group_attempt = int(pointer_record["group_attempt"])
+            next_group_index = int(pointer_record["next_group_index"])
+            next_group_attempt = int(pointer_record["next_group_attempt"])
+            resume_at_epoch = int(pointer_record["resume_at_epoch"])
+        except (KeyError, TypeError, ValueError):
+            self._note_recognition_rejection(
+                "group control ACK has missing or invalid metadata"
+            )
+            return
+
+        if (
+            pointer_record.get("sender_session_id")
+            != pending["sender_session_id"]
+            or pointer_record.get("target_session_id") != self.session_id
+            or group_index != pending["group_index"]
+            or group_attempt != pending["group_attempt"]
+            or pointer_record.get("control_type") != pending["action"]
+            or next_group_index != pending["next_group_index"]
+            or next_group_attempt != pending["next_group_attempt"]
+            or resume_at_epoch != pending["resume_at_epoch"]
+            or (pointer_record.get("final_group") == "1")
+            != pending["final_group"]
+        ):
+            self._note_recognition_rejection(
+                "group control ACK does not match the pending receiver control"
+            )
+            return
+
+        pending["acknowledged"] = True
+        self._group_control_retry_after_epoch = None
+        self.store.append_event({
+            "event_type": "group_control_ack",
+            "session_id": self.session_id,
+            "timestamp": timestamp,
+            "sender_session_id": pending["sender_session_id"],
+            "group_index": group_index,
+            "group_attempt": group_attempt,
+            "action": pending["action"],
+            "final_group": pending["final_group"],
+        })
+        print(
+            f"Sender acknowledged {pending['action']} control for group "
+            f"{group_index + 1}.",
+            flush=True,
+        )
+        if pending["final_group"]:
+            self._group_control_pending = None
+            self._stop_requested.set()
+
+    def _finalize_fixed_group_buffer(self):
+        """Save local completeness after the fixed receive buffer closes."""
+        active = self._active_group
+        if active is None:
+            return
+        progress = self.secret_bits_store.group_progress(
+            active["sender_session_id"],
+            active["group_index"],
+            active["group_window_count"],
+        )
+        status = "complete" if progress["complete"] else "unsolved"
+        self.secret_bits_store.set_group_status(
+            sender_session_id=active["sender_session_id"],
+            group_index=active["group_index"],
+            group_window_count=active["group_window_count"],
+            message_bit_length=active["message_bit_length"],
+            status=status,
+            attempt=1,
+            missing_window_indices=progress["missing_window_indices"],
+        )
+        self.store.append_event({
+            "event_type": "group_fixed_buffer_complete",
+            "session_id": self.session_id,
+            "timestamp": timestamp_now(),
+            "group_index": active["group_index"],
+            "group_attempt": 1,
+            "status": status,
+            "received_window_count": progress["received_window_count"],
+            "missing_window_indices": progress["missing_window_indices"],
+            "counter_seconds": GROUP_COUNTER_SECONDS,
+            "buffer_seconds": GROUP_BUFFER_SECONDS,
+        })
+        print(
+            f"Group {active['group_index'] + 1} buffer closed: "
+            f"{progress['received_window_count']}/"
+            f"{active['group_window_count']} pointers, status={status}.",
+            flush=True,
+        )
+
+    def _start_fixed_group(self, group_index, start_epoch):
+        """Set the receiver's local state for the next scheduled group."""
+        total_windows = (
+            self._startup_message_bit_length + OUTPUT_BITS - 1
+        ) // OUTPUT_BITS
+        group_start_window = group_index * GROUP_WINDOW_COUNT
+        window_count = min(
+            GROUP_WINDOW_COUNT,
+            max(0, total_windows - group_start_window),
+        )
+        self._group_counter_anchor_epoch = start_epoch
+        self._group_counter_end_epoch = start_epoch + GROUP_COUNTER_SECONDS
+        self._group_buffer_end_epoch = None
+        self._group_counter_paused = False
+        self._group_display_sample_count = 0
+        self._group_expected_group_index = group_index
+        self._group_expected_attempt = 1
+        self._group_attempt_start_epochs[
+            (self._startup_sender_session_id, group_index, 1)
+        ] = start_epoch
+        self._group_retry_pause_after_epoch = None
+        self._active_group = {
+            "sender_session_id": self._startup_sender_session_id,
+            "group_index": group_index,
+            "group_attempt": 1,
+            "group_window_count": window_count,
+            "message_bit_length": self._startup_message_bit_length,
+        }
+        self._next_utc_tick_epoch = start_epoch
+        self.store.append_event({
+            "event_type": "group_fixed_slot_start",
+            "session_id": self.session_id,
+            "timestamp": timestamp_now(),
+            "group_index": group_index,
+            "group_attempt": 1,
+            "group_start_tick_epoch": start_epoch,
+            "counter_end_tick_epoch": self._group_counter_end_epoch,
+            "buffer_end_tick_epoch": start_epoch + GROUP_SLOT_SECONDS,
+            "counter_seconds": GROUP_COUNTER_SECONDS,
+            "buffer_seconds": GROUP_BUFFER_SECONDS,
+        })
+        print(
+            f"Group {group_index + 1} counter starts at UTC tick "
+            f"{start_epoch}; fixed end is "
+            f"{self._group_counter_end_epoch}.",
+            flush=True,
+        )
+
+    def _emit_due_periodic_values(self, now_epoch=None):
+        """Advance UTC samples and the fixed group counter/buffer watchdog."""
+        if self.counter_mode not in UTC_COUNTER_MODES:
+            return
+        if self._stop_requested.is_set():
+            return
+        if now_epoch is None:
+            now_epoch = time.time()
+        due_tick_epoch = utc_tick_epoch(now_epoch)
+        if self._next_utc_tick_epoch is None:
+            return
+
+        if self.counter_mode != GROUP_MODE:
             while (
                 self._next_utc_tick_epoch <= due_tick_epoch
                 and not self._stop_requested.is_set()
             ):
                 tick_epoch = self._next_utc_tick_epoch
-                if (
-                    self.counter_mode == GROUP_MODE
-                    and self._group_retry_pause_after_epoch is not None
-                    and tick_epoch >= self._group_retry_pause_after_epoch
-                ):
-                    self._check_pointer_idle_timeout(tick_epoch)
+                if self._check_pointer_idle_timeout(tick_epoch):
                     return
                 self._record_periodic_value(clock_tick_epoch=tick_epoch)
                 self._next_utc_tick_epoch += 1
-                self._check_pointer_idle_timeout(tick_epoch)
             return
 
-        while (
-            self._next_periodic_tick is not None
-            and now_perf_counter >= self._next_periodic_tick
-            and not self._stop_requested.is_set()
-        ):
-            next_tick = self._next_periodic_tick + PERIODIC_COUNTER_INTERVAL_SECONDS
-            tick_epoch = self._next_periodic_tick_epoch
-            self._record_periodic_value(clock_tick_epoch=tick_epoch)
-            self._next_periodic_tick = next_tick
-            if tick_epoch is not None:
-                self._next_periodic_tick_epoch = tick_epoch + int(
-                    PERIODIC_COUNTER_INTERVAL_SECONDS
-                )
-            self._check_pointer_idle_timeout(tick_epoch)
+        while not self._stop_requested.is_set():
+            if self._group_counter_paused:
+                buffer_end = self._group_buffer_end_epoch
+                if buffer_end is None or due_tick_epoch < buffer_end:
+                    return
+                self._finalize_fixed_group_buffer()
+                current_group = self._group_expected_group_index or 0
+                if current_group + 1 >= self._group_total_count:
+                    self.store.append_event({
+                        "event_type": "group_fixed_schedule_complete",
+                        "session_id": self.session_id,
+                        "timestamp": timestamp_now(),
+                        "group_count": self._group_total_count,
+                    })
+                    self._active_group = None
+                    self._next_utc_tick_epoch = None
+                    self._stop_requested.set()
+                    print(
+                        "Final group buffer closed; receiver capture is stopping.",
+                        flush=True,
+                    )
+                    return
+                self._start_fixed_group(current_group + 1, buffer_end)
+                continue
+
+            group_end = self._group_counter_end_epoch
+            if group_end is None:
+                return
+            if due_tick_epoch < group_end:
+                while (
+                    self._next_utc_tick_epoch <= due_tick_epoch
+                    and self._next_utc_tick_epoch < group_end
+                    and not self._stop_requested.is_set()
+                ):
+                    tick_epoch = self._next_utc_tick_epoch
+                    self._record_periodic_value(clock_tick_epoch=tick_epoch)
+                    self._next_utc_tick_epoch += 1
+                return
+
+            while (
+                self._next_utc_tick_epoch < group_end
+                and not self._stop_requested.is_set()
+            ):
+                tick_epoch = self._next_utc_tick_epoch
+                self._record_periodic_value(clock_tick_epoch=tick_epoch)
+                self._next_utc_tick_epoch += 1
+            self._group_counter_paused = True
+            self._group_buffer_end_epoch = group_end + GROUP_BUFFER_SECONDS
+            self._next_utc_tick_epoch = self._group_buffer_end_epoch
+            active = self._active_group or {}
+            self.store.append_event({
+                "event_type": "group_counter_timeout",
+                "session_id": self.session_id,
+                "timestamp": timestamp_now(),
+                "group_index": active.get("group_index"),
+                "counter_end_tick_epoch": group_end,
+                "buffer_end_tick_epoch": self._group_buffer_end_epoch,
+                "counter_seconds": GROUP_COUNTER_SECONDS,
+                "buffer_seconds": GROUP_BUFFER_SECONDS,
+            })
+            print(
+                f"Group {active.get('group_index', 0) + 1} counter timeout; "
+                f"receiver buffer runs until "
+                f"{self._group_buffer_end_epoch}.",
+                flush=True,
+            )
 
     def _record_start_pointer(
         self,
         pointer_record,
         timestamp,
-        anchor_perf_counter,
-        now_perf_counter,
         start_at_epoch=None,
     ):
         """Schedule counter ticks from the matched ARP observation time."""
         self._start_pointer_seen = True
         if self.counter_mode == GROUP_MODE:
             self._last_pointer_sample_count = self.sample_count
-        if self.counter_mode == SYNCED_CLOCK_MODE:
-            if (
-                isinstance(start_at_epoch, bool)
-                or not isinstance(start_at_epoch, int)
-                or start_at_epoch % 60 != 0
-            ):
-                raise ValueError(
-                    "Synchronized start time must be an integer minute boundary"
-                )
-            self._next_periodic_tick = time.perf_counter() + max(
-                0.0, start_at_epoch - time.time()
+        if (
+            isinstance(start_at_epoch, bool)
+            or not isinstance(start_at_epoch, int)
+        ):
+            raise ValueError("UTC startup pointer has no shared start tick epoch")
+        if (
+            self.counter_mode == GROUP_MODE
+            and not is_utc_minute_anchor_epoch(start_at_epoch)
+        ):
+            raise ValueError(
+                "UTC group startup requires a wall-clock second-00 anchor"
             )
-            self._next_periodic_tick_epoch = start_at_epoch
-        elif self.counter_mode in UTC_COUNTER_MODES:
-            if (
-                isinstance(start_at_epoch, bool)
-                or not isinstance(start_at_epoch, int)
-            ):
-                raise ValueError(
-                    "UTC startup pointer has no shared start tick epoch"
-                )
-            if (
-                self.counter_mode == GROUP_MODE
-                and not is_utc_minute_anchor_epoch(start_at_epoch)
-            ):
-                raise ValueError(
-                    "UTC group startup requires a wall-clock second-00 anchor"
-                )
-            self._utc_start_tick_epoch = start_at_epoch
-            self._next_utc_tick_epoch = start_at_epoch
-            if self.counter_mode == GROUP_MODE:
-                self._group_counter_anchor_epoch = start_at_epoch
-                total_windows = (
-                    self._startup_message_bit_length + OUTPUT_BITS - 1
-                ) // OUTPUT_BITS
-                initial_window_count = min(
-                    GROUP_WINDOW_COUNT,
-                    total_windows,
-                )
-                self._group_sender_session_id = (
-                    self._startup_sender_session_id
-                )
-                self._group_expected_group_index = 0
-                self._group_expected_attempt = 1
-                self._group_attempt_start_epochs[
-                    (
-                        self._startup_sender_session_id,
-                        0,
-                        1,
-                    )
-                ] = start_at_epoch
-                self._active_group = {
-                    "sender_session_id": self._startup_sender_session_id,
-                    "group_index": 0,
-                    "group_attempt": 1,
-                    "group_window_count": initial_window_count,
-                    "message_bit_length": self._startup_message_bit_length,
-                }
-                self._group_retry_pause_after_epoch = (
-                    start_at_epoch + GROUP_RETRY_SILENCE_SECONDS
-                )
-            self._next_periodic_tick = None
-            self._next_periodic_tick_epoch = None
-        else:
-            self._next_periodic_tick = anchor_perf_counter
-            self._next_periodic_tick_epoch = None
+        self._utc_start_tick_epoch = start_at_epoch
+        self._next_utc_tick_epoch = start_at_epoch
+        if self.counter_mode == GROUP_MODE:
+            self._group_display_sample_count = 0
+            total_windows = (
+                self._startup_message_bit_length + OUTPUT_BITS - 1
+            ) // OUTPUT_BITS
+            self._group_total_count = (
+                total_windows + GROUP_WINDOW_COUNT - 1
+            ) // GROUP_WINDOW_COUNT
+            self._group_sender_session_id = self._startup_sender_session_id
+            self._group_received_data = False
+            self._start_fixed_group(0, start_at_epoch)
+            self._last_group_data_tick_epoch = None
         start_event = {
             "event_type": "periodic_b_start_pointer",
             "session_id": self.session_id,
@@ -519,11 +640,12 @@ class ReceiverHistoryExtractor:
                 timezone.utc,
             ).isoformat(timespec="milliseconds")
             print(
-                "Startup arm and broadcast ARP observed; counter will start "
-                f"at the next UTC :00 anchor {start_at}.",
+                "Startup arm and broadcast ARP observed; counter for group 1, "
+                f"will start at the next UTC :00 anchor {start_at}; "
+                "sample log index starts at 0001.",
                 flush=True,
             )
-        elif self.counter_mode in UTC_COUNTER_MODES:
+        else:
             start_at = datetime.fromtimestamp(
                 start_at_epoch + UTC_TICK_PHASE_SECONDS
             ).isoformat(timespec="milliseconds")
@@ -532,41 +654,26 @@ class ReceiverHistoryExtractor:
                 f"will start at {start_at}.",
                 flush=True,
             )
-        elif start_at_epoch is None:
-            print(
-                "Periodic-B startup pointer matched the observed ARP anchor; "
-                "counter started.",
-                flush=True,
-            )
-        else:
-            start_at = datetime.fromtimestamp(start_at_epoch).isoformat(
-                timespec="seconds"
-            )
-            print(
-                "Startup pointer matched its ARP anchor; synchronized counter "
-                f"will start at {start_at}.",
-                flush=True,
-            )
-        self._emit_due_periodic_values(now_perf_counter, time.time())
+        self._emit_due_periodic_values(time.time())
 
     def _record_arm_pointer(self, pointer_record, timestamp):
         """Arm the receiver so only later ARP frames can anchor this run."""
-        if self.counter_mode == SYNCED_CLOCK_MODE:
-            self._note_recognition_rejection(
-                "startup mDNS arm is not used in synchronized clock mode"
-            )
-            return
         if self._start_pointer_seen:
             if self.counter_mode != GROUP_MODE or self._group_received_data:
                 return
             self._start_pointer_seen = False
             self._next_utc_tick_epoch = None
             self._group_counter_anchor_epoch = None
+            self._group_counter_end_epoch = None
+            self._group_buffer_end_epoch = None
+            self._group_total_count = 0
             self._active_group = None
             self._group_control_pending = None
+            self._group_control_retry_after_epoch = None
             self._group_counter_paused = False
             self._group_resume_tick_epoch = None
             self._group_retry_pause_after_epoch = None
+            self._last_group_data_tick_epoch = None
             self._group_expected_group_index = None
             self._group_expected_attempt = None
             self._group_attempt_start_epochs.clear()
@@ -599,7 +706,6 @@ class ReceiverHistoryExtractor:
         self._startup_message_bit_length = message_bit_length
         self._pending_start = None
         self._observed_arp_anchors.clear()
-        self._observed_arp_anchor_perf_counters.clear()
         self.store.append_event({
             "event_type": "periodic_b_arm_pointer",
             "session_id": self.session_id,
@@ -613,7 +719,7 @@ class ReceiverHistoryExtractor:
             flush=True,
         )
 
-    def _observe_arp_anchor(self, packet, timestamp, arrival_perf_counter):
+    def _observe_arp_anchor(self, packet, timestamp):
         """Remember recent broadcast ARP frames so start can match its anchor."""
         anchor = get_arp_anchor(packet)
         if anchor is None:
@@ -626,16 +732,10 @@ class ReceiverHistoryExtractor:
         if anchor_id not in self._observed_arp_anchors:
             anchor["observed_at"] = timestamp
             self._observed_arp_anchors[anchor_id] = anchor
-            self._observed_arp_anchor_perf_counters[anchor_id] = (
-                arrival_perf_counter
-            )
         self._observed_arp_anchors.move_to_end(anchor_id)
         while len(self._observed_arp_anchors) > 128:
             expired_anchor_id, _ = self._observed_arp_anchors.popitem(
                 last=False
-            )
-            self._observed_arp_anchor_perf_counters.pop(
-                expired_anchor_id, None
             )
 
         if self.counter_mode == GROUP_MODE:
@@ -661,8 +761,6 @@ class ReceiverHistoryExtractor:
             self._record_start_pointer(
                 start_pointer,
                 timestamp,
-                arrival_perf_counter,
-                time.perf_counter(),
                 start_at_epoch=start_at_epoch,
             )
             return True
@@ -671,28 +769,20 @@ class ReceiverHistoryExtractor:
             (
                 pointer_record,
                 pointer_timestamp,
-                start_arrival_perf_counter,
                 start_at_epoch,
             ) = self._pending_start
             if pointer_record.get("anchor_id") == anchor_id:
                 self._pending_start = None
                 pointer_record["timestamp"] = pointer_timestamp
-                anchor_perf_counter = (
-                    self._observed_arp_anchor_perf_counters[anchor_id]
-                )
                 self._record_start_pointer(
                     pointer_record,
                     pointer_timestamp,
-                    anchor_perf_counter,
-                    max(start_arrival_perf_counter, anchor_perf_counter),
                     start_at_epoch=start_at_epoch,
                 )
         return True
 
     def _parse_start_at_epoch(self, pointer_record):
         """Validate the shared start epoch carried by a startup pointer."""
-        if self.counter_mode not in (SYNCED_CLOCK_MODE, *UTC_COUNTER_MODES):
-            return None
         value = pointer_record.get("start_at_epoch")
         try:
             start_at_epoch = int(value)
@@ -702,24 +792,14 @@ class ReceiverHistoryExtractor:
             ) from None
         if str(start_at_epoch) != str(value):
             raise ValueError("startup start_at_epoch must be an integer")
-        if (
-            self.counter_mode == SYNCED_CLOCK_MODE
-            and start_at_epoch % 60 != 0
-        ):
-            raise ValueError(
-                "synchronized start_at_epoch must be an integer minute boundary"
-            )
-        if (
-            self.counter_mode in UTC_COUNTER_MODES
-            and start_at_epoch <= utc_tick_epoch()
-        ):
+        if start_at_epoch <= utc_tick_epoch():
             raise ValueError(
                 "UTC startup tick has already started; clocks may be out of sync"
             )
         return start_at_epoch
 
-    def _parse_group_metadata(self, pointer_record):
-        """Validate stable group/window indexes carried by option 4."""
+    def _parse_group_metadata(self, pointer_record, history_record):
+        """Validate group metadata against the receiver's current counter."""
         try:
             group_index = int(pointer_record["group_index"])
             group_attempt = int(pointer_record["group_attempt"])
@@ -727,9 +807,6 @@ class ReceiverHistoryExtractor:
             group_window_count = int(pointer_record["group_window_count"])
             window_index = int(pointer_record["window_index"])
             message_bit_length = int(pointer_record["message_bit_length"])
-            group_start_tick_epoch = int(
-                pointer_record["group_start_tick_epoch"]
-            )
         except (KeyError, TypeError, ValueError):
             raise ValueError("group pointer has missing or invalid indexes") from None
 
@@ -740,7 +817,6 @@ class ReceiverHistoryExtractor:
             group_window_count,
             window_index,
             message_bit_length,
-            group_start_tick_epoch,
         )
         if any(value < 0 for value in values) or group_attempt < 1:
             raise ValueError("group pointer indexes must be non-negative")
@@ -748,22 +824,39 @@ class ReceiverHistoryExtractor:
             raise ValueError("group pointer has no sender session id")
         if message_bit_length <= 0:
             raise ValueError("group pointer has invalid message length")
+        sync_key = (
+            pointer_record["sender_session_id"],
+            group_index,
+            group_attempt,
+        )
+        group_start_tick_epoch = self._group_attempt_start_epochs.get(sync_key)
+        if group_start_tick_epoch is None:
+            raise ValueError("receiver has no UTC anchor for this group attempt")
         if (
             self._utc_start_tick_epoch is None
             or group_start_tick_epoch < self._utc_start_tick_epoch
-            or not is_utc_minute_anchor_epoch(group_start_tick_epoch)
+            or group_start_tick_epoch
+            != self._utc_start_tick_epoch + group_index * GROUP_SLOT_SECONDS
         ):
             raise ValueError(
-                "group start is not aligned to a UTC second-00 boundary"
+                "group start does not match the fixed UTC slot schedule"
             )
+        if not isinstance(history_record, dict):
+            raise ValueError("group pointer has no current receiver counter")
         try:
-            data_tick_epoch = int(pointer_record["tick_epoch"])
+            data_tick_epoch = int(history_record["clock_tick_epoch"])
         except (KeyError, TypeError, ValueError):
-            raise ValueError("group pointer has no valid UTC tick") from None
-        if data_tick_epoch < group_start_tick_epoch:
-            raise ValueError("group pointer predates its UTC second-00 anchor")
+            raise ValueError("receiver counter has no valid UTC tick") from None
+        if not (
+            group_start_tick_epoch
+            <= data_tick_epoch
+            < group_start_tick_epoch + GROUP_COUNTER_SECONDS
+        ):
+            raise ValueError(
+                "receiver counter is outside this group's 128-second window"
+            )
         window_bits = pointer_record.get("window_bits")
-        counter_bits = pointer_record.get("counter_bits")
+        counter_bits = history_record.get("counter_bits")
         if (
             not isinstance(window_bits, str)
             or not 1 <= len(window_bits) <= OUTPUT_BITS
@@ -778,7 +871,7 @@ class ReceiverHistoryExtractor:
             group_start_tick_epoch,
         )
         if counter_bits != f"{expected_counter:0{OUTPUT_BITS}b}":
-            raise ValueError("group pointer counter does not match its UTC anchor")
+            raise ValueError("receiver counter does not match the group anchor")
 
         total_windows = (
             message_bit_length + OUTPUT_BITS - 1
@@ -801,7 +894,9 @@ class ReceiverHistoryExtractor:
         )
         candidate = counter_bits[:expected_width]
         if len(window_bits) != expected_width or candidate != window_bits:
-            raise ValueError("group pointer window bits do not match its counter")
+            raise ValueError(
+                "group window bits do not match the receiver's current counter"
+            )
         if (
             self._startup_sender_session_id is not None
             and pointer_record["sender_session_id"]
@@ -818,17 +913,6 @@ class ReceiverHistoryExtractor:
             or group_attempt != self._group_expected_attempt
         ):
             raise ValueError("group pointer does not match the expected group attempt")
-        sync_key = (
-            pointer_record["sender_session_id"],
-            group_index,
-            group_attempt,
-        )
-        announced_epoch = self._group_attempt_start_epochs.get(sync_key)
-        if (
-            announced_epoch is not None
-            and announced_epoch != group_start_tick_epoch
-        ):
-            raise ValueError("group pointer UTC sync point changed during attempt")
 
         return {
             "sender_session_id": pointer_record["sender_session_id"],
@@ -913,6 +997,7 @@ class ReceiverHistoryExtractor:
         self._group_counter_paused = False
         self._group_resume_tick_epoch = None
         self._group_control_pending = None
+        self._group_control_retry_after_epoch = None
         self._group_expected_group_index = group_index
         self._group_expected_attempt = group_attempt
         self._active_group = {
@@ -928,6 +1013,7 @@ class ReceiverHistoryExtractor:
             self._group_retry_pause_after_epoch = (
                 start_tick_epoch + GROUP_RETRY_SILENCE_SECONDS
             )
+            self._last_group_data_tick_epoch = None
         self.store.append_event({
             "event_type": "group_attempt_sync",
             "session_id": self.session_id,
@@ -945,86 +1031,46 @@ class ReceiverHistoryExtractor:
         )
 
     def _record_pointer(self, pointer_record, timestamp, capture_epoch=None):
-        """Match a pointer to the local counter for its UTC tick or latest sample."""
+        """Select the receiver's newest counter sample when the pointer arrived."""
         pointer_record["timestamp"] = timestamp
         buffer_snapshot = self.store.newest_first
-        empty_status = "buffer_empty"
+        history_record = buffer_snapshot[0] if buffer_snapshot else None
+        empty_status = "counter_buffer_empty"
         if self.counter_mode in UTC_COUNTER_MODES:
             if capture_epoch is None:
                 capture_epoch = time.time()
-            advertised_bits = pointer_record.get("counter_bits")
-            if (
-                not isinstance(advertised_bits, str)
-                or len(advertised_bits) != OUTPUT_BITS
-                or any(bit not in "01" for bit in advertised_bits)
-            ):
+            if history_record is None:
+                empty_status = "counter_buffer_empty"
+            elif history_record.get("session_id") != self.session_id:
                 history_record = None
-                empty_status = "missing_or_invalid_counter_bits"
+                empty_status = "no_counter_sample_for_current_session"
+            elif self._utc_start_tick_epoch is None:
+                history_record = None
+                empty_status = "utc_counter_session_not_started"
             else:
-                tick_value = pointer_record.get("tick_epoch")
                 try:
-                    tick_epoch = int(tick_value)
-                except (TypeError, ValueError):
-                    tick_epoch = None
-                if (
-                    tick_epoch is None
-                    or str(tick_epoch) != str(tick_value)
+                    tick_epoch = int(history_record["clock_tick_epoch"])
+                except (KeyError, TypeError, ValueError):
+                    history_record = None
+                    empty_status = "receiver_counter_has_no_valid_utc_tick"
+                if history_record is not None and (
+                    tick_epoch < self._utc_start_tick_epoch
                 ):
                     history_record = None
-                    empty_status = "missing_or_invalid_tick_epoch"
-                elif (
-                    self._utc_start_tick_epoch is None
-                    or tick_epoch < self._utc_start_tick_epoch
-                ):
-                    history_record = None
-                    empty_status = "tick_epoch_before_utc_run_start"
-                else:
-                    counter_anchor_epoch = self._utc_start_tick_epoch
-                    if self.counter_mode == GROUP_MODE:
-                        try:
-                            counter_anchor_epoch = int(
-                                pointer_record["group_start_tick_epoch"]
-                            )
-                        except (KeyError, TypeError, ValueError):
-                            counter_anchor_epoch = None
+                    empty_status = "receiver_counter_predates_utc_run_start"
+                elif history_record is not None:
+                    counter_bits = history_record.get("counter_bits")
                     if (
-                        counter_anchor_epoch is None
-                        or not is_utc_minute_anchor_epoch(counter_anchor_epoch)
-                        or tick_epoch < counter_anchor_epoch
+                        not isinstance(counter_bits, str)
+                        or len(counter_bits) != OUTPUT_BITS
+                        or any(bit not in "01" for bit in counter_bits)
                     ):
                         history_record = None
-                        empty_status = "invalid_group_utc_anchor"
-                    else:
-                        counter = counter_for_utc_tick(
-                            tick_epoch,
-                            counter_anchor_epoch,
-                        )
-                        advertised_counter = int(advertised_bits, 2)
-                        if counter != advertised_counter:
-                            history_record = None
-                            empty_status = "utc_counter_does_not_match_tick_epoch"
-                        else:
-                            history_record = {
-                                "session_id": self.session_id,
-                                "sample_no": tick_epoch,
-                                "protocol": "PERIODIC",
-                                "counter_mode": self.counter_mode,
-                                "timestamp": timestamp,
-                                "counter": counter,
-                                "counter_bits": f"{counter:0{OUTPUT_BITS}b}",
-                                "clock_tick_epoch": tick_epoch,
-                            }
-                            pointer_record["utc_tick_epoch"] = tick_epoch
-                            pointer_record[
-                                "utc_tick_arrival_offset_seconds"
-                            ] = round(
-                                capture_epoch
-                                - (tick_epoch + UTC_TICK_PHASE_SECONDS),
-                                3,
-                            )
-            if history_record is None:
+                        empty_status = "receiver_counter_bits_are_invalid"
+            if history_record is None and self.counter_mode != GROUP_MODE:
                 self._note_recognition_rejection(
-                    f"UTC pointer sample could not be matched: {empty_status}"
+                    "UTC pointer could not use the current receiver counter: "
+                    f"{empty_status}"
                 )
         else:
             history_record = self.store.latest
@@ -1032,11 +1078,13 @@ class ReceiverHistoryExtractor:
         group_metadata = None
         if self.counter_mode == GROUP_MODE:
             try:
-                group_metadata = self._parse_group_metadata(pointer_record)
+                group_metadata = self._parse_group_metadata(
+                    pointer_record,
+                    history_record,
+                )
             except ValueError as exc:
                 self._note_recognition_rejection(str(exc))
                 return None
-
         pointer_event = self.secret_bits_store.record_pointer(
             pointer_record,
             history_record,
@@ -1047,17 +1095,6 @@ class ReceiverHistoryExtractor:
         if group_metadata is not None:
             if history_record is not None:
                 self._group_received_data = True
-                if self._group_counter_paused:
-                    self._group_counter_paused = False
-                    self._next_utc_tick_epoch = max(
-                        group_metadata["group_start_tick_epoch"],
-                        utc_tick_epoch(capture_epoch or time.time()) + 1,
-                    )
-                self._group_resume_tick_epoch = None
-                self._group_control_pending = None
-                self._group_counter_anchor_epoch = group_metadata[
-                    "group_start_tick_epoch"
-                ]
             self._group_sender_session_id = group_metadata[
                 "sender_session_id"
             ]
@@ -1070,53 +1107,25 @@ class ReceiverHistoryExtractor:
             }
             self._group_expected_group_index = group_metadata["group_index"]
             self._group_expected_attempt = group_metadata["group_attempt"]
-            total_windows = (
-                group_metadata["message_bit_length"] + OUTPUT_BITS - 1
-            ) // OUTPUT_BITS
-            group_end_window = (
-                group_metadata["group_index"] * GROUP_WINDOW_COUNT
-                + group_metadata["group_window_count"]
-            )
-            if (
-                pointer_event.get("group_complete")
-                and group_end_window >= total_windows
-            ):
-                self._final_group_complete = True
             if history_record is not None:
-                self._group_retry_pause_after_epoch = math.ceil(
-                    (capture_epoch or time.time())
-                    + GROUP_RETRY_SILENCE_SECONDS
-                )
-                if pointer_event.get("group_complete"):
-                    self._group_retry_pause_after_epoch = None
+                self._last_group_data_tick_epoch = history_record[
+                    "clock_tick_epoch"
+                ]
         self.store.append_event({
             "event_type": "pointer",
             "session_id": self.session_id,
             "protocol": "mDNS",
             "timestamp": timestamp,
             **pointer_record,
-            "buffer_before_pop": buffer_snapshot,
+            "buffer_at_pointer": buffer_snapshot,
             "selected_record": history_record,
             "pointer_no": pointer_event["pointer_no"],
             "status": pointer_event["status"],
             "counter": pointer_event.get("counter"),
             "counter_bits": pointer_event.get("bits"),
         })
-        if history_record is not None and self.counter_mode not in UTC_COUNTER_MODES:
-            self.store.pop_latest()
         self._last_pointer_sample_count = self.sample_count
         self._group_retry_pending = False
-        if (
-            group_metadata is not None
-            and history_record is not None
-            and pointer_event.get("group_complete")
-        ):
-            final_group = self._final_group_complete
-            self._begin_group_control(
-                action="complete",
-                active=self._active_group,
-                final_group=final_group,
-            )
         print(
             f"Pointer from "
             f"{pointer_record['src_ip'] or pointer_record['src_mac'] or '?'} "
@@ -1139,16 +1148,13 @@ class ReceiverHistoryExtractor:
         self,
         packet,
         timestamp,
-        arrival_perf_counter,
         capture_epoch=None,
     ):
         """Observe ARP anchors and process startup/data pointers in order."""
-        self._emit_due_periodic_values(arrival_perf_counter, capture_epoch)
+        self._emit_due_periodic_values(capture_epoch)
         if self._stop_requested.is_set():
             return
-        if self._observe_arp_anchor(
-            packet, timestamp, arrival_perf_counter
-        ):
+        if self._observe_arp_anchor(packet, timestamp):
             return
         pointer_record, rejection = self.pointer_recognizer.inspect(packet)
         if pointer_record is None:
@@ -1191,7 +1197,6 @@ class ReceiverHistoryExtractor:
                     self._pending_start = (
                         pointer_record,
                         timestamp,
-                        arrival_perf_counter,
                         start_at_epoch,
                     )
                     print(
@@ -1204,24 +1209,20 @@ class ReceiverHistoryExtractor:
                 self._record_start_pointer(
                     pointer_record,
                     timestamp,
-                    self._observed_arp_anchor_perf_counters[anchor_id],
-                    arrival_perf_counter,
                     start_at_epoch=start_at_epoch,
                 )
             return
         if signal_type == "group_start":
             self._note_recognition_rejection(
-                "group start markers are not used; the receiver response carries the UTC anchor"
+                "group start markers are disabled; the fixed UTC schedule determines each anchor"
             )
             return
         if signal_type == "group_control_ack":
-            self._note_recognition_rejection(
-                "sender control acknowledgements are not used in UTC group mode"
-            )
+            self._record_group_control_ack(pointer_record, timestamp)
             return
         if signal_type == "group_status":
             self._note_recognition_rejection(
-                "sender group-status queries are no longer used; receiver controls each group"
+                "group-status control pointers are disabled in fixed-schedule mode"
             )
             return
         if not self._start_pointer_seen:
@@ -1242,53 +1243,28 @@ class ReceiverHistoryExtractor:
                 self.counter_mode in UTC_COUNTER_MODES
                 and self._next_utc_tick_epoch is not None
                 and not self._stop_requested.is_set()
-                and not (
-                    self.counter_mode == GROUP_MODE
-                    and self._group_counter_paused
-                )
             ):
                 deadlines.append(
                     self._next_utc_tick_epoch
                     + UTC_TICK_PHASE_SECONDS
                 )
-            if (
-                self.counter_mode == GROUP_MODE
-                and self._group_counter_paused
-                and self._group_control_pending is not None
-                and not self._group_control_pending["final_group"]
-            ):
-                deadlines.append(
-                    self._group_control_pending["resume_at_epoch"]
-                    + UTC_TICK_PHASE_SECONDS
-                )
             if deadlines:
                 timeout = max(0.0, min(deadlines) - time.time())
-            elif (
-                self._next_periodic_tick is not None
-                and not self._stop_requested.is_set()
-            ):
-                timeout = max(
-                    0.0,
-                    self._next_periodic_tick - time.perf_counter(),
-                )
             try:
                 item = self._queue.get(timeout=timeout)
             except queue.Empty:
                 if not self._stop_requested.is_set():
-                    self._emit_due_periodic_values(
-                        time.perf_counter(), time.time()
-                    )
+                    self._emit_due_periodic_values(time.time())
                 continue
 
             try:
                 if item is None:
                     break
-                packet, timestamp, arrival_perf_counter, capture_epoch = item
+                packet, timestamp, capture_epoch = item
                 try:
                     self._process_packet(
                         packet,
                         timestamp,
-                        arrival_perf_counter,
                         capture_epoch,
                     )
                 except Exception as exc:
@@ -1305,26 +1281,19 @@ class ReceiverHistoryExtractor:
                 f"Sniffing on interface: {describe_interface(self.iface)}",
                 flush=True,
             )
-        if self.counter_mode in UTC_COUNTER_MODES:
-            counter_schedule = (
-                "counter derived from UTC seconds "
-                f"(sample phase +{UTC_TICK_PHASE_SECONDS:g} seconds)"
-            )
-        else:
-            counter_schedule = (
-                "packet independent "
-                f"(interval {PERIODIC_COUNTER_INTERVAL_SECONDS:g} seconds)"
-            )
+        counter_schedule = (
+            "counter derived from UTC seconds "
+            f"(sample phase +{UTC_TICK_PHASE_SECONDS:g} seconds)"
+        )
         print(
             f"Counter mode: {self.counter_mode}, {counter_schedule}.",
             flush=True,
         )
         if self.counter_mode == GROUP_MODE:
             print(
-                "Group stop-and-wait mode: receiver sends one complete/replay "
-                "pointer per completion or timeout; after "
-                f"{GROUP_RETRY_TIMEOUT_SECONDS} seconds without a sender "
-                "pointer, it sends a new replay pointer for the active group.",
+                f"Fixed group mode: {GROUP_COUNTER_SECONDS}s counter window "
+                f"plus {GROUP_BUFFER_SECONDS}s receive buffer; no group "
+                "control pointers or automatic replay.",
                 flush=True,
             )
         else:
@@ -1338,41 +1307,20 @@ class ReceiverHistoryExtractor:
             f"Pointer source IPv4: {self.pointer_recognizer.sender_ip}",
             flush=True,
         )
-        if self.counter_mode == SYNCED_CLOCK_MODE:
+        print(
+            "Waiting for startup mDNS arm and a broadcast ARP anchor. "
+            "UTC counter values follow shared UTC seconds; keep both "
+            "system clocks synchronized.",
+            flush=True,
+        )
+        if self.counter_mode == GROUP_MODE:
             print(
-                "Sniffing broadcast ARP directly; waiting for its matching "
-                "startup confirmation.",
-                flush=True,
-            )
-            print(
-                "Synchronized clock mode assumes both system clocks were "
-                "synchronized before communication; sampling starts at the "
-                "next minute boundary after ARP. Start the receiver before "
-                "the sender so it can capture the ARP anchor.",
-                flush=True,
-            )
-        elif self.counter_mode in UTC_COUNTER_MODES:
-            print(
-                "Waiting for startup mDNS arm and a broadcast ARP anchor. "
-                "UTC counter values follow shared UTC seconds; keep both "
-                "system clocks synchronized.",
-                flush=True,
-            )
-            if self.counter_mode == GROUP_MODE:
-                print(
-                    "Option 4's initial arm announces the next UTC second-00 "
-                    "anchor before ARP; no start pointer follows ARP. The sender "
-                    "pauses after each group. The receiver confirms only when "
-                    "all indexed windows are present, otherwise it requests a "
-                    f"replay after {GROUP_RETRY_TIMEOUT_SECONDS} silent seconds. "
-                    "Both sides resume at the UTC second-00 anchor carried in the "
-                    "receiver pointer.",
-                    flush=True,
-                )
-        else:
-            print(
-                "Waiting for startup mDNS arm, then a broadcast ARP anchor and "
-                "its matching confirmation before starting the counter.",
+                "The initial arm announces the next UTC second-00 anchor "
+                "before ARP; no start pointer follows ARP. Each group uses "
+                f"{GROUP_COUNTER_SECONDS}s of counter ticks followed by a "
+                f"fixed {GROUP_BUFFER_SECONDS}s buffer. Both sides advance "
+                f"every {GROUP_SLOT_SECONDS}s from the shared startup anchor; "
+                "incomplete groups are marked unsolved locally.",
                 flush=True,
             )
         print(

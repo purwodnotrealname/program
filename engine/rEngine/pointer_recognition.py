@@ -88,7 +88,6 @@ class PointerRecognizer:
                 "event_id",
                 "counter_mode",
                 "counter_bits",
-                "tick_epoch",
                 "signal_type",
                 "anchor_id",
                 "start_at_epoch",
@@ -100,7 +99,6 @@ class PointerRecognizer:
                 "group_window_index",
                 "group_window_count",
                 "group_end",
-                "group_start_tick_epoch",
                 "retry_after_epoch",
                 "resume_at_epoch",
                 "next_group_index",
@@ -144,7 +142,6 @@ class PointerRecognizer:
                 anchor_id = cls._field_value(fields, "anchor_id")
                 start_at_epoch = cls._field_value(fields, "start_at_epoch")
                 counter_bits = cls._field_value(fields, "counter_bits")
-                tick_epoch = cls._field_value(fields, "tick_epoch")
                 event_id = cls._field_value(fields, "event_id")
                 sender_session_id = cls._field_value(
                     fields, "sender_session_id"
@@ -164,9 +161,6 @@ class PointerRecognizer:
                     fields, "group_window_count"
                 )
                 group_end = cls._field_value(fields, "group_end")
-                group_start_tick_epoch = cls._field_value(
-                    fields, "group_start_tick_epoch"
-                )
                 retry_after_epoch = cls._field_value(
                     fields, "retry_after_epoch"
                 )
@@ -199,8 +193,6 @@ class PointerRecognizer:
                     metadata["start_at_epoch"] = start_at_epoch
                 if counter_bits is not None:
                     metadata["counter_bits"] = counter_bits
-                if tick_epoch is not None:
-                    metadata["tick_epoch"] = tick_epoch
                 for key, value in (
                     ("sender_session_id", sender_session_id),
                     ("receiver_session_id", receiver_session_id),
@@ -210,7 +202,6 @@ class PointerRecognizer:
                     ("group_window_index", group_window_index),
                     ("group_window_count", group_window_count),
                     ("group_end", group_end),
-                    ("group_start_tick_epoch", group_start_tick_epoch),
                     ("retry_after_epoch", retry_after_epoch),
                     ("resume_at_epoch", resume_at_epoch),
                     ("next_group_index", next_group_index),

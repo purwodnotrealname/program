@@ -4,22 +4,20 @@ from datetime import datetime, timedelta, timezone
 
 PERIODIC_COUNTER_INTERVAL_SECONDS = 1.0
 OUTPUT_BITS = 4
-PERIODIC_MODE = "periodic"
-SYNCED_CLOCK_MODE = "synced_clock"
 UTC_MODE = "utc_clock"
 GROUP_MODE = "utc_group"
 UTC_COUNTER_MODES = (UTC_MODE, GROUP_MODE)
-GROUP_BITS = 100
-GROUP_WINDOW_COUNT = GROUP_BITS // OUTPUT_BITS
-GROUP_RETRY_SILENCE_SECONDS = 24
+GROUP_WINDOW_COUNT = 8
+GROUP_BITS = GROUP_WINDOW_COUNT * OUTPUT_BITS
+GROUP_COUNTER_SECONDS = GROUP_WINDOW_COUNT * (2 ** OUTPUT_BITS)
+GROUP_BUFFER_SECONDS = 5
+GROUP_SLOT_SECONDS = GROUP_COUNTER_SECONDS + GROUP_BUFFER_SECONDS
+GROUP_RETRY_SILENCE_SECONDS = 25
 GROUP_RETRY_TIMEOUT_SECONDS = GROUP_RETRY_SILENCE_SECONDS
-HCC_MODE = "HCC"
-PERIODIC_COUNTER_MODES = (
-    PERIODIC_MODE,
-    SYNCED_CLOCK_MODE,
-    *UTC_COUNTER_MODES,
-    HCC_MODE,
-)
+# One 16-value counter cycle plus one tick of scheduling margin.
+GROUP_CONTROL_RETRY_SECONDS = 17
+# Let a pointer sent late in its UTC second arrive before declaring silence.
+GROUP_POINTER_ARRIVAL_GRACE_SECONDS = 0.8
 PERIODIC_COUNTER_VALUES = tuple(range(2 ** OUTPUT_BITS))
 UTC_TICK_PHASE_SECONDS = 0.0
 UTC_MAX_SAMPLE_PHASE_SECONDS = 0.65
@@ -49,13 +47,6 @@ def counter_zero_tick_epoch_at_or_after(start_tick_epoch, earliest_tick_epoch):
         earliest_tick_epoch - start_tick_epoch
     ) % len(PERIODIC_COUNTER_VALUES)
     return earliest_tick_epoch + (-remainder) % len(PERIODIC_COUNTER_VALUES)
-
-
-def next_minute_epoch(timestamp=None):
-    """Return the next absolute minute boundary after a Unix timestamp."""
-    if timestamp is None:
-        timestamp = time.time()
-    return (int(timestamp) // 60 + 1) * 60
 
 
 def next_utc_minute_anchor_epoch(timestamp=None):
@@ -101,17 +92,6 @@ def counter_for_utc_tick(tick_epoch, start_tick_epoch=0):
         raise TypeError("start_tick_epoch must be an integer UTC second")
     return (tick_epoch - start_tick_epoch) % len(PERIODIC_COUNTER_VALUES)
 
-
-class PeriodicCounterState:
-    """Cycle through the 16 four bit values on a periodic timer."""
-
-    def __init__(self):
-        self.index = 0
-
-    def next_value(self):
-        value = PERIODIC_COUNTER_VALUES[self.index]
-        self.index = (self.index + 1) % len(PERIODIC_COUNTER_VALUES)
-        return value
 
 def timestamp_now():
     return datetime.now().isoformat(timespec="milliseconds")

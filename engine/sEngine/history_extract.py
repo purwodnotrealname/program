@@ -7,15 +7,16 @@ from scapy.all import conf, get_if_list
 
 from engine.periodic_counter import (
     GROUP_MODE,
+    GROUP_BUFFER_SECONDS,
+    GROUP_COUNTER_SECONDS,
+    GROUP_SLOT_SECONDS,
     GROUP_WINDOW_COUNT,
     OUTPUT_BITS,
     PERIODIC_COUNTER_INTERVAL_SECONDS,
-    PERIODIC_MODE,
-    SYNCED_CLOCK_MODE,
     UTC_COUNTER_MODES,
     UTC_MAX_SAMPLE_PHASE_SECONDS,
+    UTC_MODE,
     UTC_TICK_PHASE_SECONDS,
-    PeriodicCounterState,
     counter_for_utc_tick,
     is_utc_minute_anchor_epoch,
     timestamp_now,
@@ -32,64 +33,38 @@ class ICDExtractor:
         matcher=None,
         on_match=None,
         on_start=None,
-        on_group_start=None,
-        on_group_response=None,
-        counter_mode=PERIODIC_MODE,
-        on_group_response_pending=None,
+        counter_mode=UTC_MODE,
     ):
-        if counter_mode not in (
-            PERIODIC_MODE,
-            SYNCED_CLOCK_MODE,
-            *UTC_COUNTER_MODES,
-        ):
-            raise ValueError(
-                "ICDExtractor supports legacy, synchronized clock, UTC, "
-                "or UTC group mode"
-            )
+        if counter_mode not in UTC_COUNTER_MODES:
+            raise ValueError("ICDExtractor supports UTC or UTC group mode")
         if not callable(on_start):
             raise ValueError("Periodic-B requires an on_start pointer callback")
-        if counter_mode == GROUP_MODE and not all(
-            callable(callback)
-            for callback in (
-                on_match,
-                on_group_start,
-                on_group_response,
-                on_group_response_pending,
-            )
-        ):
-            raise ValueError(
-                "UTC group mode requires pointer and response callbacks"
-            )
+        if counter_mode == GROUP_MODE and not callable(on_match):
+            raise ValueError("UTC group mode requires a data-pointer callback")
 
         self.iface = iface
         self.counter_mode = counter_mode
         self.matcher = matcher
         self.on_match = on_match
         self.on_start = on_start
-        self.on_group_start = on_group_start
-        self.on_group_response = on_group_response
-        self.on_group_response_pending = on_group_response_pending
         self.records = []
         self.sample_count = 0
         self.t0_wallclock = None
-        self._counter_state = PeriodicCounterState()
         self._utc_start_tick_epoch = None
 
     def _process_periodic_sample(
-        self, sample_no, clock_tick_epoch=None, group_info=None
+        self,
+        sample_no,
+        clock_tick_epoch=None,
+        group_info=None,
+        display_sample_no=None,
     ):
-        if self.counter_mode in UTC_COUNTER_MODES and clock_tick_epoch is not None:
-            if self._utc_start_tick_epoch is None:
-                raise RuntimeError("UTC start tick has not been initialized")
-            counter_anchor_epoch = self._utc_start_tick_epoch
-            if self.counter_mode == GROUP_MODE and group_info is not None:
-                counter_anchor_epoch = group_info["group_start_tick_epoch"]
-            counter = counter_for_utc_tick(
-                clock_tick_epoch,
-                counter_anchor_epoch,
-            )
-        else:
-            counter = self._counter_state.next_value()
+        if clock_tick_epoch is None or self._utc_start_tick_epoch is None:
+            raise RuntimeError("UTC start tick has not been initialized")
+        counter_anchor_epoch = self._utc_start_tick_epoch
+        if self.counter_mode == GROUP_MODE and group_info is not None:
+            counter_anchor_epoch = group_info["group_start_tick_epoch"]
+        counter = counter_for_utc_tick(clock_tick_epoch, counter_anchor_epoch)
         record = {
             "sample_no": sample_no,
             "protocol": "PERIODIC",
@@ -102,10 +77,17 @@ class ICDExtractor:
             record["clock_tick_epoch"] = clock_tick_epoch
         self.records.append(record)
         self.sample_count += 1
+        if display_sample_no is None:
+            display_sample_no = sample_no
 
         attempt = None
         match_result = None
-        if self.matcher is not None and not self.matcher.is_complete:
+        can_match = self.matcher is not None and not self.matcher.is_complete
+        if can_match and self.counter_mode == GROUP_MODE and group_info is not None:
+            group_start = group_info["group_index"] * GROUP_WINDOW_COUNT
+            group_end = group_start + group_info["group_window_count"]
+            can_match = group_start <= self.matcher.pointer < group_end
+        if can_match:
             attempt = self.matcher.try_match(
                 bit_value=counter,
                 sample_no=sample_no,
@@ -115,7 +97,7 @@ class ICDExtractor:
                 attempt.update(group_info)
 
         print(
-            f"[{sample_no:04d}] PERIODIC counter={counter:02d} "
+            f"[{display_sample_no:04d}] PERIODIC counter={counter:02d} "
             f"- bits={counter:0{OUTPUT_BITS}b}",
             flush=True,
         )
@@ -143,7 +125,7 @@ class ICDExtractor:
         return match_result
 
     def _start_grouped_utc(self, start_reference):
-        """Run sequential groups and wait for receiver-directed replay/advance."""
+        """Run groups on a fixed UTC schedule with a fixed receive buffer."""
         if isinstance(start_reference, bool) or not isinstance(
             start_reference, int
         ) or not is_utc_minute_anchor_epoch(start_reference):
@@ -158,13 +140,17 @@ class ICDExtractor:
         total_groups = (
             total_windows + GROUP_WINDOW_COUNT - 1
         ) // GROUP_WINDOW_COUNT
-        group_start = 0
-        group_attempt = 1
-        next_tick_epoch = start_reference
-
-        while group_start < total_windows:
+        for group_index in range(total_groups):
+            group_start = group_index * GROUP_WINDOW_COUNT
             group_end = min(group_start + GROUP_WINDOW_COUNT, total_windows)
             group_window_count = group_end - group_start
+            group_start_tick_epoch = (
+                start_reference + group_index * GROUP_SLOT_SECONDS
+            )
+            group_counter_end_epoch = (
+                group_start_tick_epoch + GROUP_COUNTER_SECONDS
+            )
+            group_slot_end_epoch = group_start_tick_epoch + GROUP_SLOT_SECONDS
             self.matcher.reset_to(group_start)
             group_bit_start = group_start * self.matcher.window_size
             group_bit_end = min(
@@ -172,67 +158,35 @@ class ICDExtractor:
                 group_end * self.matcher.window_size,
             )
             print(
-                f"Group {group_start // GROUP_WINDOW_COUNT + 1}/"
-                f"{total_groups}: bits {group_bit_start + 1}-{group_bit_end} "
-                f"({group_bit_end - group_bit_start} bits), "
-                f"attempt {group_attempt}.",
+                f"Group {group_index + 1}/{total_groups}: bits "
+                f"{group_bit_start + 1}-{group_bit_end} "
+                f"({group_bit_end - group_bit_start} bits); fixed slot "
+                f"{GROUP_COUNTER_SECONDS}s counter + "
+                f"{GROUP_BUFFER_SECONDS}s buffer.",
                 flush=True,
             )
-            self.on_group_start(
-                group_start // GROUP_WINDOW_COUNT,
-                group_attempt,
-            )
 
-            group_index = group_start // GROUP_WINDOW_COUNT
-            group_start_tick_epoch = next_tick_epoch
-            group_response = None
-            while self.matcher.pointer < group_end:
-                if self.on_group_response_pending(
-                    group_index,
-                    group_attempt,
-                ):
-                    group_response = self.on_group_response(
-                        group_index,
-                        group_attempt,
-                        group_window_count,
-                        self.matcher.bit_length,
-                    )
-                    break
+            next_tick_epoch = group_start_tick_epoch
+            group_display_sample_count = 0
+            while next_tick_epoch < group_counter_end_epoch:
                 delay = (
                     next_tick_epoch + UTC_TICK_PHASE_SECONDS - time.time()
                 )
                 if delay > 0:
                     time.sleep(delay)
 
-                # A receiver control may arrive while the sender sleeps for
-                # this tick. Honor it before sampling or advancing the matcher.
-                if self.on_group_response_pending(
-                    group_index,
-                    group_attempt,
-                ):
-                    group_response = self.on_group_response(
-                        group_index,
-                        group_attempt,
-                        group_window_count,
-                        self.matcher.bit_length,
-                    )
-                    break
-
                 now_epoch = time.time()
                 due_tick_epoch = utc_tick_epoch(now_epoch)
                 if due_tick_epoch < next_tick_epoch:
                     continue
+                if due_tick_epoch >= group_counter_end_epoch:
+                    break
                 if due_tick_epoch > next_tick_epoch:
+                    skipped = due_tick_epoch - next_tick_epoch
                     print(
-                        f"Skipped {due_tick_epoch - next_tick_epoch} late "
-                        "UTC counter tick(s).",
+                        f"Skipped {skipped} late UTC counter tick(s).",
                         flush=True,
                     )
-                    if self.matcher.pointer == group_start:
-                        # Keep the announced second-00 anchor. Skipping a late
-                        # sample must not silently desynchronize the receiver.
-                        next_tick_epoch = due_tick_epoch
-                        continue
                     next_tick_epoch = due_tick_epoch
 
                 phase = now_epoch - int(now_epoch)
@@ -247,104 +201,46 @@ class ICDExtractor:
 
                 group_info = {
                     "group_index": group_index,
-                    "group_attempt": group_attempt,
+                    "group_attempt": 1,
                     "group_window_index": self.matcher.pointer - group_start,
                     "group_window_count": group_window_count,
                     "group_end": self.matcher.pointer + 1 == group_end,
                     "group_start_tick_epoch": group_start_tick_epoch,
                 }
+                group_display_sample_count += 1
                 self._process_periodic_sample(
                     self.sample_count + 1,
                     clock_tick_epoch=next_tick_epoch,
                     group_info=group_info,
+                    display_sample_no=group_display_sample_count,
                 )
                 next_tick_epoch += 1
 
-                if self.matcher.pointer == group_end:
-                    group_response = self.on_group_response(
-                        group_index,
-                        group_attempt,
-                        group_window_count,
-                        self.matcher.bit_length,
-                    )
-                    break
-
-            if group_response is None:
-                continue
-            action = group_response["action"]
-            response_group_index = group_response["group_index"]
-            response_group_attempt = group_response["group_attempt"]
-            next_group_index = group_response["next_group_index"]
-            next_group_attempt = group_response["next_group_attempt"]
-            resume_at_epoch = group_response["resume_at_epoch"]
-            final_group = group_response["final_group"]
-            if action not in ("complete", "replay"):
-                raise RuntimeError(
-                    f"Unknown receiver group response: {action!r}"
-                )
-            if (
-                response_group_index < 0
-                or response_group_attempt < 1
-                or next_group_index < group_index
-                or next_group_index > total_groups
-                or next_group_attempt < 1
-            ):
-                raise RuntimeError("Receiver response has invalid group indexes")
-            if action == "complete":
-                if (
-                    next_group_index != response_group_index + 1
-                    or next_group_attempt != 1
-                ):
-                    raise RuntimeError(
-                        "Complete response does not point to the next group"
-                    )
+            if self.matcher.pointer < group_end:
+                self.matcher.mark_group_unsolved(group_index)
                 print(
-                    f"Receiver confirmed group {response_group_index + 1}.",
+                    f"Group {group_index + 1} reached its fixed "
+                    f"{GROUP_COUNTER_SECONDS}s deadline with missing "
+                    "sender matches.",
                     flush=True,
                 )
             else:
-                if (
-                    next_group_index != response_group_index
-                    or next_group_attempt <= response_group_attempt
-                ):
-                    raise RuntimeError(
-                        "Replay response does not point to a later attempt"
-                    )
                 print(
-                    f"Receiver requested group {next_group_index + 1}, "
-                    f"attempt {next_group_attempt}.",
+                    f"Group {group_index + 1} sender matching complete; "
+                    "keeping the fixed schedule through the buffer.",
                     flush=True,
                 )
 
-            if final_group:
-                if action != "complete" or next_group_index != total_groups:
-                    raise RuntimeError(
-                        "Final response does not mark the last group complete"
-                    )
-                group_start = total_windows
-                break
-            if not is_utc_minute_anchor_epoch(resume_at_epoch):
-                raise RuntimeError(
-                    "Receiver response is not anchored at UTC wall-clock :00"
-                )
-            new_group_start = next_group_index * GROUP_WINDOW_COUNT
-            if new_group_start >= total_windows:
-                raise RuntimeError(
-                    "Non-final response points beyond the final message window"
-                )
-            if new_group_start < group_start:
-                raise RuntimeError("Receiver response moves the sender backward")
-            group_start = new_group_start
-            group_attempt = next_group_attempt
-            if group_start < total_windows:
-                if (
-                    isinstance(resume_at_epoch, bool)
-                    or not isinstance(resume_at_epoch, int)
-                ):
-                    raise RuntimeError(
-                        "Receiver response has no integer UTC anchor"
-                    )
-                next_tick_epoch = resume_at_epoch
+            while time.time() < group_slot_end_epoch:
+                remaining = group_slot_end_epoch - time.time()
+                if remaining > 0:
+                    time.sleep(min(0.2, remaining))
+
+        print(
+            f"All {total_groups} group slot(s) finished on the fixed "
+            f"{GROUP_SLOT_SECONDS}s schedule.",
+            flush=True,
+        )
 
     def _start_periodic(self, start_reference):
         self.t0_wallclock = timestamp_now()
@@ -355,16 +251,10 @@ class ICDExtractor:
                 f"Pointer interface: {describe_interface(self.iface)}",
                 flush=True,
             )
-        if self.counter_mode in UTC_COUNTER_MODES:
-            counter_schedule = (
-                "counter derived from UTC seconds "
-                f"(sample phase +{UTC_TICK_PHASE_SECONDS:g} seconds)"
-            )
-        else:
-            counter_schedule = (
-                "packet independent "
-                f"(interval {PERIODIC_COUNTER_INTERVAL_SECONDS:g} seconds)"
-            )
+        counter_schedule = (
+            "counter derived from UTC seconds "
+            f"(sample phase +{UTC_TICK_PHASE_SECONDS:g} seconds)"
+        )
         print(
             f"Counter mode: {self.counter_mode}, {counter_schedule}.",
             flush=True,
@@ -433,56 +323,15 @@ class ICDExtractor:
                 next_tick_epoch += 1
             return
 
-        next_tick_epoch = None
-        if self.counter_mode == SYNCED_CLOCK_MODE:
-            if isinstance(start_reference, bool) or not isinstance(
-                start_reference, (int, float)
-            ):
-                raise ValueError(
-                    "Synchronized clock mode requires an absolute start epoch"
-                )
-            next_tick_epoch = int(start_reference)
-            next_tick = time.perf_counter() + max(
-                0.0, next_tick_epoch - time.time()
-            )
-        else:
-            next_tick = (
-                start_reference
-                if start_reference is not None
-                else time.perf_counter()
-            )
-        while self.matcher is None or not self.matcher.is_complete:
-            delay = next_tick - time.perf_counter()
-            if delay > 0:
-                time.sleep(delay)
-            self._process_periodic_sample(
-                self.sample_count + 1,
-                clock_tick_epoch=next_tick_epoch,
-            )
-            next_tick += PERIODIC_COUNTER_INTERVAL_SECONDS
-            if next_tick_epoch is not None:
-                next_tick_epoch += int(PERIODIC_COUNTER_INTERVAL_SECONDS)
+        raise RuntimeError(f"unsupported counter mode: {self.counter_mode!r}")
 
     def start(self):
-        if self.counter_mode == SYNCED_CLOCK_MODE:
-            print(
-                "Periodic-B synchronized clock mode: sniffing for a broadcast "
-                "ARP directly, then confirming its shared start time.",
-                flush=True,
-            )
-        elif self.counter_mode in UTC_COUNTER_MODES:
-            print(
-                f"Periodic-B {self.counter_mode} mode: waiting for startup signaling, "
-                "then sampling against shared UTC-second ticks. Keep both "
-                "system clocks synchronized.",
-                flush=True,
-            )
-        else:
-            print(
-                "Periodic-B: sending an mDNS arm, waiting for a broadcast ARP "
-                "anchor, confirming it, then generating history bits from the counter.",
-                flush=True,
-            )
+        print(
+            f"Periodic-B {self.counter_mode} mode: waiting for startup signaling, "
+            "then sampling against shared UTC-second ticks. Keep both "
+            "system clocks synchronized.",
+            flush=True,
+        )
         start_reference = self.on_start()
         self._start_periodic(start_reference=start_reference)
 

@@ -67,6 +67,70 @@ class ReceiverSecretBitsStore:
             "complete": not missing,
         }
 
+    def set_group_status(
+        self,
+        sender_session_id,
+        group_index,
+        group_window_count,
+        message_bit_length,
+        status,
+        attempt,
+        missing_window_indices=None,
+    ):
+        """Persist local fixed-slot progress for complete or unsolved groups."""
+        if status not in ("in_progress", "replaying", "complete", "unsolved"):
+            raise ValueError(f"unsupported group status: {status!r}")
+
+        group_runs = self.data.setdefault("group_runs", [])
+        run = next(
+            (
+                item for item in group_runs
+                if item.get("sender_session_id") == sender_session_id
+            ),
+            None,
+        )
+        if run is None:
+            run = {
+                "sender_session_id": sender_session_id,
+                "message_bit_length": message_bit_length,
+                "groups": [],
+            }
+            group_runs.append(run)
+        elif run.get("message_bit_length") != message_bit_length:
+            raise ValueError("message bit length changed during a sender session")
+
+        group = next(
+            (
+                item for item in run["groups"]
+                if item.get("group_index") == group_index
+            ),
+            None,
+        )
+        if group is None:
+            group = {
+                "group_index": group_index,
+                "group_window_count": group_window_count,
+                "windows": {},
+                "ack_attempts": [],
+                "attempt_start_epochs": {},
+            }
+            run["groups"].append(group)
+        elif group.get("group_window_count") != group_window_count:
+            raise ValueError("group window count changed during status update")
+
+        group["status"] = status
+        group["last_attempt"] = attempt
+        if status == "unsolved":
+            group["unsolved_attempt"] = attempt
+            group["missing_window_indices"] = list(
+                missing_window_indices or []
+            )
+        elif status == "complete":
+            group["missing_window_indices"] = []
+            group.pop("unsolved_attempt", None)
+        self._rebuild_grouped_secret_bits()
+        self._save()
+
     def record_pointer(
         self,
         pointer_record,
@@ -142,7 +206,7 @@ class ReceiverSecretBitsStore:
     def _record_group_pointer(
         self, pointer_event, history_record, group_metadata
     ):
-        """Store grouped bits by stable window index so retries fill gaps."""
+        """Store grouped bits by stable window index and ignore duplicates."""
         sender_session_id = group_metadata["sender_session_id"]
         group_index = group_metadata["group_index"]
         local_window_index = group_metadata["group_window_index"]
@@ -180,6 +244,7 @@ class ReceiverSecretBitsStore:
                 "windows": {},
                 "ack_attempts": [],
                 "attempt_start_epochs": {},
+                "status": "in_progress",
             }
             run["groups"].append(group)
         elif group.get("group_window_count") != group_window_count:
@@ -248,6 +313,13 @@ class ReceiverSecretBitsStore:
             if str(index) not in group["windows"]
         ]
         group_complete = not missing_windows
+        if group_complete:
+            group["status"] = "complete"
+            group["missing_window_indices"] = []
+            group.pop("unsolved_attempt", None)
+        else:
+            group.setdefault("status", "in_progress")
+            group["missing_window_indices"] = missing_windows
         pointer_event["group"] = {
             **group_metadata,
             "group_complete": group_complete,

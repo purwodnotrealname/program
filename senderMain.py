@@ -62,9 +62,6 @@ def main():
         matcher=matcher,
         on_match=signal_sender.send_for_match,
         on_start=signal_sender.send_start_signal,
-        on_group_start=signal_sender.start_group_attempt,
-        on_group_response=signal_sender.wait_for_group_response,
-        on_group_response_pending=signal_sender.group_response_received,
         counter_mode=counter_mode,
     )
 
@@ -76,7 +73,7 @@ def main():
         signal_sender.close()
         extractor.save_json(OUTPUT_FILE)
         matcher.save_json(MATCH_OUTPUT_FILE)
-        if matcher.is_complete:
+        if matcher.is_complete and not matcher.unsolved_groups:
             print(
                 f"\nevery {len(matcher.windows)} window successfully matched. "
                 "Periodic-B run terminated."
@@ -85,6 +82,16 @@ def main():
             print(
                 "\nPeriodic-B run terminated. Progress: "
                 f"{matcher.match_count}/{len(matcher.windows)} windows matched."
+                + (
+                    " Unsolved receiver groups: "
+                    + ", ".join(
+                        str(index + 1)
+                        for index in matcher.unsolved_groups
+                    )
+                    + "."
+                    if matcher.unsolved_groups
+                    else ""
+                )
             )
 
 

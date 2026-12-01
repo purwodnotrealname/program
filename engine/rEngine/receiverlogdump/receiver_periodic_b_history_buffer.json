@@ -5,44 +5,44 @@
   "buffered_count": 4,
   "counters": [
     {
-      "session_id": "3d9ab25737b6442d921d131080bf862c",
-      "sample_no": 42,
+      "session_id": "6866229af7674f52b1a1cee7dded3c43",
+      "sample_no": 1128,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group",
-      "timestamp": "2026-11-28T13:15:50.015",
+      "timestamp": "2026-11-28T23:25:29.001",
       "counter": 9,
       "counter_bits": "1001",
-      "clock_tick_epoch": 1795842950
+      "clock_tick_epoch": 1795879529
     },
     {
-      "session_id": "3d9ab25737b6442d921d131080bf862c",
-      "sample_no": 41,
+      "session_id": "6866229af7674f52b1a1cee7dded3c43",
+      "sample_no": 1127,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group",
-      "timestamp": "2026-11-28T13:15:49.005",
+      "timestamp": "2026-11-28T23:25:28.002",
       "counter": 8,
       "counter_bits": "1000",
-      "clock_tick_epoch": 1795842949
+      "clock_tick_epoch": 1795879528
     },
     {
-      "session_id": "3d9ab25737b6442d921d131080bf862c",
-      "sample_no": 40,
+      "session_id": "6866229af7674f52b1a1cee7dded3c43",
+      "sample_no": 1126,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group",
-      "timestamp": "2026-11-28T13:15:48.010",
+      "timestamp": "2026-11-28T23:25:27.004",
       "counter": 7,
       "counter_bits": "0111",
-      "clock_tick_epoch": 1795842948
+      "clock_tick_epoch": 1795879527
     },
     {
-      "session_id": "3d9ab25737b6442d921d131080bf862c",
-      "sample_no": 39,
+      "session_id": "6866229af7674f52b1a1cee7dded3c43",
+      "sample_no": 1125,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group",
-      "timestamp": "2026-11-28T13:15:47.013",
+      "timestamp": "2026-11-28T23:25:26.004",
       "counter": 6,
       "counter_bits": "0110",
-      "clock_tick_epoch": 1795842947
+      "clock_tick_epoch": 1795879526
     }
   ]
 }

@@ -1,280 +1,2314 @@
 {
   "interface": "\\Device\\NPF_{087FD757-EA4B-4CC8-B4E2-481BB410C89E}",
-  "counter_mode": "utc_clock",
+  "counter_mode": "utc_group",
   "counter_interval_seconds": 1.0,
-  "initialization_time": "2026-11-26T14:25:54.175",
+  "initialization_time": "2026-12-01T20:46:44.644",
   "total_packets": null,
-  "total_counter_samples": 30,
+  "total_counter_samples": 256,
   "samples": [
     {
       "sample_no": 1,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:25:58.006",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:00.015",
       "counter": 0,
       "bit_value": 0,
-      "clock_tick_epoch": 1795674358
+      "clock_tick_epoch": 1796129220
     },
     {
       "sample_no": 2,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:25:59.004",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:01.010",
       "counter": 1,
       "bit_value": 1,
-      "clock_tick_epoch": 1795674359
+      "clock_tick_epoch": 1796129221
     },
     {
       "sample_no": 3,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:00.002",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:02.012",
       "counter": 2,
       "bit_value": 2,
-      "clock_tick_epoch": 1795674360
+      "clock_tick_epoch": 1796129222
     },
     {
       "sample_no": 4,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:01.013",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:03.006",
       "counter": 3,
       "bit_value": 3,
-      "clock_tick_epoch": 1795674361
+      "clock_tick_epoch": 1796129223
     },
     {
       "sample_no": 5,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:02.012",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:04.006",
       "counter": 4,
       "bit_value": 4,
-      "clock_tick_epoch": 1795674362
+      "clock_tick_epoch": 1796129224
     },
     {
       "sample_no": 6,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:03.006",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:05.001",
       "counter": 5,
       "bit_value": 5,
-      "clock_tick_epoch": 1795674363
+      "clock_tick_epoch": 1796129225
     },
     {
       "sample_no": 7,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:04.002",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:06.013",
       "counter": 6,
       "bit_value": 6,
-      "clock_tick_epoch": 1795674364
+      "clock_tick_epoch": 1796129226
     },
     {
       "sample_no": 8,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:05.016",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:07.005",
       "counter": 7,
       "bit_value": 7,
-      "clock_tick_epoch": 1795674365
+      "clock_tick_epoch": 1796129227
     },
     {
       "sample_no": 9,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:06.011",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:08.001",
       "counter": 8,
       "bit_value": 8,
-      "clock_tick_epoch": 1795674366
+      "clock_tick_epoch": 1796129228
     },
     {
       "sample_no": 10,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:07.005",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:09.016",
       "counter": 9,
       "bit_value": 9,
-      "clock_tick_epoch": 1795674367
+      "clock_tick_epoch": 1796129229
     },
     {
       "sample_no": 11,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:08.002",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:10.007",
       "counter": 10,
       "bit_value": 10,
-      "clock_tick_epoch": 1795674368
+      "clock_tick_epoch": 1796129230
     },
     {
       "sample_no": 12,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:09.012",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:11.001",
       "counter": 11,
       "bit_value": 11,
-      "clock_tick_epoch": 1795674369
+      "clock_tick_epoch": 1796129231
     },
     {
       "sample_no": 13,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:10.008",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:12.001",
       "counter": 12,
       "bit_value": 12,
-      "clock_tick_epoch": 1795674370
+      "clock_tick_epoch": 1796129232
     },
     {
       "sample_no": 14,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:11.006",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:13.024",
       "counter": 13,
       "bit_value": 13,
-      "clock_tick_epoch": 1795674371
+      "clock_tick_epoch": 1796129233
     },
     {
       "sample_no": 15,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:12.013",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:14.015",
       "counter": 14,
       "bit_value": 14,
-      "clock_tick_epoch": 1795674372
+      "clock_tick_epoch": 1796129234
     },
     {
       "sample_no": 16,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:13.010",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:15.040",
       "counter": 15,
       "bit_value": 15,
-      "clock_tick_epoch": 1795674373
+      "clock_tick_epoch": 1796129235
     },
     {
       "sample_no": 17,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:14.007",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:16.007",
       "counter": 0,
       "bit_value": 0,
-      "clock_tick_epoch": 1795674374
+      "clock_tick_epoch": 1796129236
     },
     {
       "sample_no": 18,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:15.014",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:17.013",
       "counter": 1,
       "bit_value": 1,
-      "clock_tick_epoch": 1795674375
+      "clock_tick_epoch": 1796129237
     },
     {
       "sample_no": 19,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:16.011",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:18.011",
       "counter": 2,
       "bit_value": 2,
-      "clock_tick_epoch": 1795674376
+      "clock_tick_epoch": 1796129238
     },
     {
       "sample_no": 20,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:17.006",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:19.020",
       "counter": 3,
       "bit_value": 3,
-      "clock_tick_epoch": 1795674377
+      "clock_tick_epoch": 1796129239
     },
     {
       "sample_no": 21,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:18.002",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:20.006",
       "counter": 4,
       "bit_value": 4,
-      "clock_tick_epoch": 1795674378
+      "clock_tick_epoch": 1796129240
     },
     {
       "sample_no": 22,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:19.012",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:21.016",
       "counter": 5,
       "bit_value": 5,
-      "clock_tick_epoch": 1795674379
+      "clock_tick_epoch": 1796129241
     },
     {
       "sample_no": 23,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:20.008",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:22.005",
       "counter": 6,
       "bit_value": 6,
-      "clock_tick_epoch": 1795674380
+      "clock_tick_epoch": 1796129242
     },
     {
       "sample_no": 24,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:21.002",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:23.016",
       "counter": 7,
       "bit_value": 7,
-      "clock_tick_epoch": 1795674381
+      "clock_tick_epoch": 1796129243
     },
     {
       "sample_no": 25,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:22.009",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:24.012",
       "counter": 8,
       "bit_value": 8,
-      "clock_tick_epoch": 1795674382
+      "clock_tick_epoch": 1796129244
     },
     {
       "sample_no": 26,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:23.006",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:25.011",
       "counter": 9,
       "bit_value": 9,
-      "clock_tick_epoch": 1795674383
+      "clock_tick_epoch": 1796129245
     },
     {
       "sample_no": 27,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:24.005",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:26.003",
       "counter": 10,
       "bit_value": 10,
-      "clock_tick_epoch": 1795674384
+      "clock_tick_epoch": 1796129246
     },
     {
       "sample_no": 28,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:25.015",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:27.001",
       "counter": 11,
       "bit_value": 11,
-      "clock_tick_epoch": 1795674385
+      "clock_tick_epoch": 1796129247
     },
     {
       "sample_no": 29,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:26.011",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:28.002",
       "counter": 12,
       "bit_value": 12,
-      "clock_tick_epoch": 1795674386
+      "clock_tick_epoch": 1796129248
     },
     {
       "sample_no": 30,
       "protocol": "PERIODIC",
-      "counter_mode": "utc_clock",
-      "timestamp": "2026-11-26T14:26:27.003",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:29.011",
       "counter": 13,
       "bit_value": 13,
-      "clock_tick_epoch": 1795674387
+      "clock_tick_epoch": 1796129249
+    },
+    {
+      "sample_no": 31,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:30.007",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129250
+    },
+    {
+      "sample_no": 32,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:31.002",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129251
+    },
+    {
+      "sample_no": 33,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:32.001",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129252
+    },
+    {
+      "sample_no": 34,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:33.015",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129253
+    },
+    {
+      "sample_no": 35,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:34.010",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129254
+    },
+    {
+      "sample_no": 36,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:35.003",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129255
+    },
+    {
+      "sample_no": 37,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:36.013",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129256
+    },
+    {
+      "sample_no": 38,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:37.012",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129257
+    },
+    {
+      "sample_no": 39,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:38.010",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129258
+    },
+    {
+      "sample_no": 40,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:39.010",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129259
+    },
+    {
+      "sample_no": 41,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:40.043",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129260
+    },
+    {
+      "sample_no": 42,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:41.012",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129261
+    },
+    {
+      "sample_no": 43,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:42.008",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129262
+    },
+    {
+      "sample_no": 44,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:43.007",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129263
+    },
+    {
+      "sample_no": 45,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:44.005",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129264
+    },
+    {
+      "sample_no": 46,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:45.014",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129265
+    },
+    {
+      "sample_no": 47,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:46.013",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129266
+    },
+    {
+      "sample_no": 48,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:47.010",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129267
+    },
+    {
+      "sample_no": 49,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:48.002",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129268
+    },
+    {
+      "sample_no": 50,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:49.002",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129269
+    },
+    {
+      "sample_no": 51,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:50.003",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129270
+    },
+    {
+      "sample_no": 52,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:51.000",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129271
+    },
+    {
+      "sample_no": 53,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:52.013",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129272
+    },
+    {
+      "sample_no": 54,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:53.013",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129273
+    },
+    {
+      "sample_no": 55,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:54.002",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129274
+    },
+    {
+      "sample_no": 56,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:55.009",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129275
+    },
+    {
+      "sample_no": 57,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:56.007",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129276
+    },
+    {
+      "sample_no": 58,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:57.012",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129277
+    },
+    {
+      "sample_no": 59,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:58.064",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129278
+    },
+    {
+      "sample_no": 60,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:47:59.135",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129279
+    },
+    {
+      "sample_no": 61,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:00.049",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129280
+    },
+    {
+      "sample_no": 62,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:01.044",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129281
+    },
+    {
+      "sample_no": 63,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:02.001",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129282
+    },
+    {
+      "sample_no": 64,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:03.011",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129283
+    },
+    {
+      "sample_no": 65,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:04.010",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129284
+    },
+    {
+      "sample_no": 66,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:05.009",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129285
+    },
+    {
+      "sample_no": 67,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:06.004",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129286
+    },
+    {
+      "sample_no": 68,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:07.016",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129287
+    },
+    {
+      "sample_no": 69,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:08.010",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129288
+    },
+    {
+      "sample_no": 70,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:09.002",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129289
+    },
+    {
+      "sample_no": 71,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:10.014",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129290
+    },
+    {
+      "sample_no": 72,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:11.007",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129291
+    },
+    {
+      "sample_no": 73,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:12.012",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129292
+    },
+    {
+      "sample_no": 74,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:13.006",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129293
+    },
+    {
+      "sample_no": 75,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:14.007",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129294
+    },
+    {
+      "sample_no": 76,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:15.014",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129295
+    },
+    {
+      "sample_no": 77,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:16.015",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129296
+    },
+    {
+      "sample_no": 78,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:17.014",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129297
+    },
+    {
+      "sample_no": 79,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:18.012",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129298
+    },
+    {
+      "sample_no": 80,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:19.011",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129299
+    },
+    {
+      "sample_no": 81,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:20.027",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129300
+    },
+    {
+      "sample_no": 82,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:21.010",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129301
+    },
+    {
+      "sample_no": 83,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:22.025",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129302
+    },
+    {
+      "sample_no": 84,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:23.001",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129303
+    },
+    {
+      "sample_no": 85,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:24.012",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129304
+    },
+    {
+      "sample_no": 86,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:25.012",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129305
+    },
+    {
+      "sample_no": 87,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:26.007",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129306
+    },
+    {
+      "sample_no": 88,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:27.006",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129307
+    },
+    {
+      "sample_no": 89,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:28.004",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129308
+    },
+    {
+      "sample_no": 90,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:29.002",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129309
+    },
+    {
+      "sample_no": 91,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:30.015",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129310
+    },
+    {
+      "sample_no": 92,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:31.010",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129311
+    },
+    {
+      "sample_no": 93,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:32.004",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129312
+    },
+    {
+      "sample_no": 94,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:33.011",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129313
+    },
+    {
+      "sample_no": 95,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:34.009",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129314
+    },
+    {
+      "sample_no": 96,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:35.019",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129315
+    },
+    {
+      "sample_no": 97,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:36.006",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129316
+    },
+    {
+      "sample_no": 98,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:37.003",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129317
+    },
+    {
+      "sample_no": 99,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:38.019",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129318
+    },
+    {
+      "sample_no": 100,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:39.018",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129319
+    },
+    {
+      "sample_no": 101,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:40.011",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129320
+    },
+    {
+      "sample_no": 102,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:41.009",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129321
+    },
+    {
+      "sample_no": 103,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:42.002",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129322
+    },
+    {
+      "sample_no": 104,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:43.033",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129323
+    },
+    {
+      "sample_no": 105,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:44.013",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129324
+    },
+    {
+      "sample_no": 106,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:45.001",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129325
+    },
+    {
+      "sample_no": 107,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:46.011",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129326
+    },
+    {
+      "sample_no": 108,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:47.007",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129327
+    },
+    {
+      "sample_no": 109,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:48.003",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129328
+    },
+    {
+      "sample_no": 110,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:49.000",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129329
+    },
+    {
+      "sample_no": 111,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:50.002",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129330
+    },
+    {
+      "sample_no": 112,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:51.015",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129331
+    },
+    {
+      "sample_no": 113,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:52.015",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129332
+    },
+    {
+      "sample_no": 114,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:53.011",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129333
+    },
+    {
+      "sample_no": 115,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:54.009",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129334
+    },
+    {
+      "sample_no": 116,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:55.010",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129335
+    },
+    {
+      "sample_no": 117,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:56.007",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129336
+    },
+    {
+      "sample_no": 118,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:57.014",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129337
+    },
+    {
+      "sample_no": 119,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:58.012",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129338
+    },
+    {
+      "sample_no": 120,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:48:59.013",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129339
+    },
+    {
+      "sample_no": 121,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:00.009",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129340
+    },
+    {
+      "sample_no": 122,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:01.015",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129341
+    },
+    {
+      "sample_no": 123,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:02.015",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129342
+    },
+    {
+      "sample_no": 124,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:03.012",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129343
+    },
+    {
+      "sample_no": 125,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:04.011",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129344
+    },
+    {
+      "sample_no": 126,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:05.005",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129345
+    },
+    {
+      "sample_no": 127,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:06.007",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129346
+    },
+    {
+      "sample_no": 128,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:07.003",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129347
+    },
+    {
+      "sample_no": 129,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:13.016",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129353
+    },
+    {
+      "sample_no": 130,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:14.004",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129354
+    },
+    {
+      "sample_no": 131,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:15.012",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129355
+    },
+    {
+      "sample_no": 132,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:16.007",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129356
+    },
+    {
+      "sample_no": 133,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:17.008",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129357
+    },
+    {
+      "sample_no": 134,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:18.008",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129358
+    },
+    {
+      "sample_no": 135,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:19.005",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129359
+    },
+    {
+      "sample_no": 136,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:20.004",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129360
+    },
+    {
+      "sample_no": 137,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:21.003",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129361
+    },
+    {
+      "sample_no": 138,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:22.011",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129362
+    },
+    {
+      "sample_no": 139,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:23.012",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129363
+    },
+    {
+      "sample_no": 140,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:24.008",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129364
+    },
+    {
+      "sample_no": 141,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:25.005",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129365
+    },
+    {
+      "sample_no": 142,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:26.002",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129366
+    },
+    {
+      "sample_no": 143,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:27.001",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129367
+    },
+    {
+      "sample_no": 144,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:28.010",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129368
+    },
+    {
+      "sample_no": 145,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:29.007",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129369
+    },
+    {
+      "sample_no": 146,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:30.008",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129370
+    },
+    {
+      "sample_no": 147,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:31.011",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129371
+    },
+    {
+      "sample_no": 148,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:32.013",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129372
+    },
+    {
+      "sample_no": 149,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:33.003",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129373
+    },
+    {
+      "sample_no": 150,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:34.001",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129374
+    },
+    {
+      "sample_no": 151,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:35.012",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129375
+    },
+    {
+      "sample_no": 152,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:36.013",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129376
+    },
+    {
+      "sample_no": 153,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:37.010",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129377
+    },
+    {
+      "sample_no": 154,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:38.007",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129378
+    },
+    {
+      "sample_no": 155,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:39.004",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129379
+    },
+    {
+      "sample_no": 156,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:40.005",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129380
+    },
+    {
+      "sample_no": 157,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:41.019",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129381
+    },
+    {
+      "sample_no": 158,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:42.022",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129382
+    },
+    {
+      "sample_no": 159,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:43.004",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129383
+    },
+    {
+      "sample_no": 160,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:44.001",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129384
+    },
+    {
+      "sample_no": 161,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:45.001",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129385
+    },
+    {
+      "sample_no": 162,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:46.013",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129386
+    },
+    {
+      "sample_no": 163,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:47.014",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129387
+    },
+    {
+      "sample_no": 164,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:48.010",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129388
+    },
+    {
+      "sample_no": 165,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:49.007",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129389
+    },
+    {
+      "sample_no": 166,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:50.008",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129390
+    },
+    {
+      "sample_no": 167,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:51.005",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129391
+    },
+    {
+      "sample_no": 168,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:52.003",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129392
+    },
+    {
+      "sample_no": 169,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:53.014",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129393
+    },
+    {
+      "sample_no": 170,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:54.012",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129394
+    },
+    {
+      "sample_no": 171,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:55.006",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129395
+    },
+    {
+      "sample_no": 172,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:56.006",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129396
+    },
+    {
+      "sample_no": 173,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:57.011",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129397
+    },
+    {
+      "sample_no": 174,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:58.006",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129398
+    },
+    {
+      "sample_no": 175,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:49:59.002",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129399
+    },
+    {
+      "sample_no": 176,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:00.015",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129400
+    },
+    {
+      "sample_no": 177,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:01.010",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129401
+    },
+    {
+      "sample_no": 178,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:02.006",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129402
+    },
+    {
+      "sample_no": 179,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:03.005",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129403
+    },
+    {
+      "sample_no": 180,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:04.003",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129404
+    },
+    {
+      "sample_no": 181,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:05.014",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129405
+    },
+    {
+      "sample_no": 182,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:06.013",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129406
+    },
+    {
+      "sample_no": 183,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:07.012",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129407
+    },
+    {
+      "sample_no": 184,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:08.003",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129408
+    },
+    {
+      "sample_no": 185,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:09.008",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129409
+    },
+    {
+      "sample_no": 186,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:10.004",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129410
+    },
+    {
+      "sample_no": 187,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:11.007",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129411
+    },
+    {
+      "sample_no": 188,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:12.017",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129412
+    },
+    {
+      "sample_no": 189,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:13.012",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129413
+    },
+    {
+      "sample_no": 190,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:14.014",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129414
+    },
+    {
+      "sample_no": 191,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:15.004",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129415
+    },
+    {
+      "sample_no": 192,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:16.007",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129416
+    },
+    {
+      "sample_no": 193,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:17.007",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129417
+    },
+    {
+      "sample_no": 194,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:18.003",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129418
+    },
+    {
+      "sample_no": 195,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:19.005",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129419
+    },
+    {
+      "sample_no": 196,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:20.005",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129420
+    },
+    {
+      "sample_no": 197,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:21.005",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129421
+    },
+    {
+      "sample_no": 198,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:22.013",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129422
+    },
+    {
+      "sample_no": 199,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:23.013",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129423
+    },
+    {
+      "sample_no": 200,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:24.010",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129424
+    },
+    {
+      "sample_no": 201,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:25.005",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129425
+    },
+    {
+      "sample_no": 202,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:26.006",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129426
+    },
+    {
+      "sample_no": 203,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:27.085",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129427
+    },
+    {
+      "sample_no": 204,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:28.003",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129428
+    },
+    {
+      "sample_no": 205,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:29.013",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129429
+    },
+    {
+      "sample_no": 206,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:30.009",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129430
+    },
+    {
+      "sample_no": 207,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:31.009",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129431
+    },
+    {
+      "sample_no": 208,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:32.004",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129432
+    },
+    {
+      "sample_no": 209,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:33.004",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129433
+    },
+    {
+      "sample_no": 210,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:34.005",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129434
+    },
+    {
+      "sample_no": 211,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:35.003",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129435
+    },
+    {
+      "sample_no": 212,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:36.015",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129436
+    },
+    {
+      "sample_no": 213,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:37.012",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129437
+    },
+    {
+      "sample_no": 214,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:38.009",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129438
+    },
+    {
+      "sample_no": 215,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:39.006",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129439
+    },
+    {
+      "sample_no": 216,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:40.004",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129440
+    },
+    {
+      "sample_no": 217,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:41.001",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129441
+    },
+    {
+      "sample_no": 218,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:42.014",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129442
+    },
+    {
+      "sample_no": 219,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:43.008",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129443
+    },
+    {
+      "sample_no": 220,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:44.007",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129444
+    },
+    {
+      "sample_no": 221,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:45.009",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129445
+    },
+    {
+      "sample_no": 222,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:46.008",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129446
+    },
+    {
+      "sample_no": 223,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:47.004",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129447
+    },
+    {
+      "sample_no": 224,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:48.006",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129448
+    },
+    {
+      "sample_no": 225,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:49.015",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129449
+    },
+    {
+      "sample_no": 226,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:50.014",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129450
+    },
+    {
+      "sample_no": 227,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:51.012",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129451
+    },
+    {
+      "sample_no": 228,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:52.010",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129452
+    },
+    {
+      "sample_no": 229,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:53.011",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129453
+    },
+    {
+      "sample_no": 230,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:54.005",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129454
+    },
+    {
+      "sample_no": 231,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:55.009",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129455
+    },
+    {
+      "sample_no": 232,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:56.004",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129456
+    },
+    {
+      "sample_no": 233,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:57.003",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129457
+    },
+    {
+      "sample_no": 234,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:58.015",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129458
+    },
+    {
+      "sample_no": 235,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:50:59.012",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129459
+    },
+    {
+      "sample_no": 236,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:00.013",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129460
+    },
+    {
+      "sample_no": 237,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:01.004",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129461
+    },
+    {
+      "sample_no": 238,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:02.003",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129462
+    },
+    {
+      "sample_no": 239,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:03.003",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129463
+    },
+    {
+      "sample_no": 240,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:04.003",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129464
+    },
+    {
+      "sample_no": 241,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:05.001",
+      "counter": 0,
+      "bit_value": 0,
+      "clock_tick_epoch": 1796129465
+    },
+    {
+      "sample_no": 242,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:06.017",
+      "counter": 1,
+      "bit_value": 1,
+      "clock_tick_epoch": 1796129466
+    },
+    {
+      "sample_no": 243,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:07.015",
+      "counter": 2,
+      "bit_value": 2,
+      "clock_tick_epoch": 1796129467
+    },
+    {
+      "sample_no": 244,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:08.013",
+      "counter": 3,
+      "bit_value": 3,
+      "clock_tick_epoch": 1796129468
+    },
+    {
+      "sample_no": 245,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:09.009",
+      "counter": 4,
+      "bit_value": 4,
+      "clock_tick_epoch": 1796129469
+    },
+    {
+      "sample_no": 246,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:10.005",
+      "counter": 5,
+      "bit_value": 5,
+      "clock_tick_epoch": 1796129470
+    },
+    {
+      "sample_no": 247,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:11.013",
+      "counter": 6,
+      "bit_value": 6,
+      "clock_tick_epoch": 1796129471
+    },
+    {
+      "sample_no": 248,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:12.013",
+      "counter": 7,
+      "bit_value": 7,
+      "clock_tick_epoch": 1796129472
+    },
+    {
+      "sample_no": 249,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:13.012",
+      "counter": 8,
+      "bit_value": 8,
+      "clock_tick_epoch": 1796129473
+    },
+    {
+      "sample_no": 250,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:14.019",
+      "counter": 9,
+      "bit_value": 9,
+      "clock_tick_epoch": 1796129474
+    },
+    {
+      "sample_no": 251,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:15.012",
+      "counter": 10,
+      "bit_value": 10,
+      "clock_tick_epoch": 1796129475
+    },
+    {
+      "sample_no": 252,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:16.018",
+      "counter": 11,
+      "bit_value": 11,
+      "clock_tick_epoch": 1796129476
+    },
+    {
+      "sample_no": 253,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:17.032",
+      "counter": 12,
+      "bit_value": 12,
+      "clock_tick_epoch": 1796129477
+    },
+    {
+      "sample_no": 254,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:18.009",
+      "counter": 13,
+      "bit_value": 13,
+      "clock_tick_epoch": 1796129478
+    },
+    {
+      "sample_no": 255,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:19.013",
+      "counter": 14,
+      "bit_value": 14,
+      "clock_tick_epoch": 1796129479
+    },
+    {
+      "sample_no": 256,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-01T20:51:20.005",
+      "counter": 15,
+      "bit_value": 15,
+      "clock_tick_epoch": 1796129480
     }
   ]
 }

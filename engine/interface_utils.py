@@ -4,8 +4,6 @@ from scapy.all import conf, get_if_list
 
 from engine.periodic_counter import (
     GROUP_MODE,
-    PERIODIC_MODE,
-    SYNCED_CLOCK_MODE,
     UTC_MODE,
 )
 
@@ -57,32 +55,21 @@ def choose_network_interface(prompt):
 def choose_counter_mode():
     """Let sender and receiver select the same counter clock strategy."""
     print("Counter modes:")
-    print("  [1] Legacy: counter starts from the observed ARP packet")
     print(
-        "  [2] Synchronized clock: sniff ARP directly (no initial mDNS arm), "
-        "then start at the next minute boundary; sync both clocks and start "
-        "receiver first"
+        "  [1] UTC-derived: counter follows shared UTC seconds, modulo 16 "
+        "from the startup anchor; sync clocks and start receiver first"
     )
     print(
-        "  [3] UTC-derived: counter is the Unix UTC second modulo 16; "
-        "keep both system clocks synchronized and start receiver first"
-    )
-    print(
-        "  [4] UTC second-00 anchors + stop-and-wait groups of up to 100 bits; "
-        "receiver sends one complete/replay pointer, then waits for data; "
-        "after 24 seconds without data it sends a fresh replay pointer; start "
-        "receiver first and sync clocks"
+        "  [2] UTC start anchor + fixed 128-second groups and 5-second buffers; "
+        "up to 8 pointers per group; incomplete groups are marked unsolved "
+        "and both sides advance automatically; start receiver first and sync clocks"
     )
     while True:
         choice = input(
             "Select counter mode (sender and receiver must choose the same): "
         ).strip()
         if choice == "1":
-            return PERIODIC_MODE
-        if choice == "2":
-            return SYNCED_CLOCK_MODE
-        if choice == "3":
             return UTC_MODE
-        if choice == "4":
+        if choice == "2":
             return GROUP_MODE
-        print("Invalid selection. Enter 1, 2, 3, or 4.")
+        print("Invalid selection. Enter 1 or 2.")

@@ -49,6 +49,7 @@ class SequentialBitMatcher:
         self.attempts = []        # history (matched & unmatched)
         self.match_count = 0      # Matched window count
         self._matched_window_indices = set()
+        self.unsolved_groups = []
 
     @property
     def is_complete(self):
@@ -105,6 +106,17 @@ class SequentialBitMatcher:
             raise ValueError("window_index must identify a message window")
         self.pointer = window_index
 
+    def mark_group_unsolved(self, group_index):
+        """Record receiver-declared unsolved groups in the run summary."""
+        if (
+            isinstance(group_index, bool)
+            or not isinstance(group_index, int)
+            or group_index < 0
+        ):
+            raise ValueError("group_index must be a non-negative integer")
+        if group_index not in self.unsolved_groups:
+            self.unsolved_groups.append(group_index)
+
     def summary(self):
         return {
             "message_value": self.message_value,
@@ -114,6 +126,7 @@ class SequentialBitMatcher:
             "windows_matched": self.match_count,
             "current_pointer": self.pointer,
             "is_complete": self.is_complete,
+            "unsolved_groups": list(self.unsolved_groups),
             "total_attempts": len(self.attempts),
         }
 
