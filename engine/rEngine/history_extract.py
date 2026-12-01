@@ -415,7 +415,11 @@ class ReceiverHistoryExtractor:
             active["group_index"],
             active["group_window_count"],
         )
-        status = "complete" if progress["complete"] else "unsolved"
+        # A full group expects 8 pointers / 32 bits; the final group expects
+        # only its own window count. Anything short of that at the end of the
+        # fixed 128s counter + 5s buffer is a detected error, not a success.
+        error_detected = not progress["complete"]
+        status = "error_detected" if error_detected else "complete"
         self.secret_bits_store.set_group_status(
             sender_session_id=active["sender_session_id"],
             group_index=active["group_index"],
@@ -425,6 +429,8 @@ class ReceiverHistoryExtractor:
             attempt=1,
             missing_window_indices=progress["missing_window_indices"],
         )
+        received_windows = progress["received_window_count"]
+        expected_windows = active["group_window_count"]
         self.store.append_event({
             "event_type": "group_fixed_buffer_complete",
             "session_id": self.session_id,
@@ -432,17 +438,33 @@ class ReceiverHistoryExtractor:
             "group_index": active["group_index"],
             "group_attempt": 1,
             "status": status,
-            "received_window_count": progress["received_window_count"],
+            "error_detected": error_detected,
+            "received_window_count": received_windows,
+            "expected_window_count": expected_windows,
+            "received_bit_count": received_windows * OUTPUT_BITS,
+            "expected_bit_count": expected_windows * OUTPUT_BITS,
             "missing_window_indices": progress["missing_window_indices"],
             "counter_seconds": GROUP_COUNTER_SECONDS,
             "buffer_seconds": GROUP_BUFFER_SECONDS,
         })
-        print(
-            f"Group {active['group_index'] + 1} buffer closed: "
-            f"{progress['received_window_count']}/"
-            f"{active['group_window_count']} pointers, status={status}.",
-            flush=True,
-        )
+        if error_detected:
+            print(
+                f"Group {active['group_index'] + 1} ERROR DETECTED: only "
+                f"{received_windows}/{expected_windows} pointers "
+                f"({received_windows * OUTPUT_BITS}/"
+                f"{expected_windows * OUTPUT_BITS} bits) after the "
+                f"{GROUP_COUNTER_SECONDS}s counter + {GROUP_BUFFER_SECONDS}s "
+                f"buffer; missing windows {progress['missing_window_indices']}. "
+                "Advancing to the next group on the fixed schedule.",
+                flush=True,
+            )
+        else:
+            print(
+                f"Group {active['group_index'] + 1} buffer closed: "
+                f"{received_windows}/{expected_windows} pointers, "
+                "status=complete.",
+                flush=True,
+            )
 
     def _start_fixed_group(self, group_index, start_epoch):
         """Set the receiver's local state for the next scheduled group."""
@@ -1320,7 +1342,9 @@ class ReceiverHistoryExtractor:
                 f"{GROUP_COUNTER_SECONDS}s of counter ticks followed by a "
                 f"fixed {GROUP_BUFFER_SECONDS}s buffer. Both sides advance "
                 f"every {GROUP_SLOT_SECONDS}s from the shared startup anchor; "
-                "incomplete groups are marked unsolved locally.",
+                "a group that lacks its full 8 pointers / 32 bits when the "
+                "128s counter and 5s buffer close is labeled error_detected "
+                "locally before advancing.",
                 flush=True,
             )
         print(

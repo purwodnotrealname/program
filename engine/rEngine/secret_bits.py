@@ -77,8 +77,14 @@ class ReceiverSecretBitsStore:
         attempt,
         missing_window_indices=None,
     ):
-        """Persist local fixed-slot progress for complete or unsolved groups."""
-        if status not in ("in_progress", "replaying", "complete", "unsolved"):
+        """Persist local fixed-slot progress for complete or errored groups."""
+        if status not in (
+            "in_progress",
+            "replaying",
+            "complete",
+            "unsolved",
+            "error_detected",
+        ):
             raise ValueError(f"unsupported group status: {status!r}")
 
         group_runs = self.data.setdefault("group_runs", [])
@@ -120,14 +126,16 @@ class ReceiverSecretBitsStore:
 
         group["status"] = status
         group["last_attempt"] = attempt
-        if status == "unsolved":
+        if status in ("unsolved", "error_detected"):
             group["unsolved_attempt"] = attempt
+            group["error_detected"] = status == "error_detected"
             group["missing_window_indices"] = list(
                 missing_window_indices or []
             )
         elif status == "complete":
             group["missing_window_indices"] = []
             group.pop("unsolved_attempt", None)
+            group.pop("error_detected", None)
         self._rebuild_grouped_secret_bits()
         self._save()
 
