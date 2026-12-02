@@ -14,12 +14,15 @@ from engine.arp_anchor import ARP_ANCHOR_FILTER, get_arp_anchor
 from engine.interface_utils import describe_interface
 from engine.periodic_counter import (
     GROUP_BUFFER_SECONDS,
+    GROUP_COUNTER_MODES,
     GROUP_COUNTER_SECONDS,
     GROUP_MODE,
     GROUP_SLOT_SECONDS,
     GROUP_WINDOW_COUNT,
     OUTPUT_BITS,
+    SLOT_MODE,
     UTC_TICK_PHASE_SECONDS,
+    WINDOW_SLOT_SECONDS,
     counter_for_utc_tick,
     is_utc_minute_anchor_epoch,
     timestamp_now,
@@ -51,13 +54,17 @@ class ReceiverHistoryExtractor:
         log_path,
         secret_bits_path,
         pointer_source_ip,
+        counter_mode=GROUP_MODE,
     ):
         """Hubungkan recognizer, buffer, dan penyimpan secret untuk satu interface."""
+        if counter_mode not in GROUP_COUNTER_MODES:
+            raise ValueError(f"unsupported counter mode: {counter_mode!r}")
         self.iface = iface
-        self.counter_mode = GROUP_MODE
+        self.counter_mode = counter_mode
         self.store = ReceiverHistoryStore(
             buffer_path,
             log_path,
+            counter_mode=counter_mode,
         )
         self.secret_bits_store = ReceiverSecretBitsStore(secret_bits_path)
         self.pointer_recognizer = PointerRecognizer(pointer_source_ip)
@@ -80,11 +87,13 @@ class ReceiverHistoryExtractor:
         self._start_pointer_seen = False
         self._stop_requested = threading.Event()
         self._observed_arp_anchors = OrderedDict()
-        # Content-free data pointers carry no window index, so the receiver
-        # assigns each pointer to the next window by ARRIVAL ORDER within the
-        # group and dedupes two pointers that land in the same UTC second.
+        # Content-free data pointers carry no window index. In GROUP_MODE the
+        # receiver assigns each pointer to the next window by ARRIVAL ORDER; in
+        # SLOT_MODE it assigns by the fixed 16-second sub-slot the pointer
+        # arrived in (``_group_filled_slots`` tracks which slots are filled).
         self._group_received_window_count = 0
         self._group_last_data_tick = None
+        self._group_filled_slots = set()
         self._group_counter_paused = False
         self._group_received_data = False
         self._active_group = None
@@ -216,6 +225,7 @@ class ReceiverHistoryExtractor:
         self._group_display_sample_count = 0
         self._group_received_window_count = 0
         self._group_last_data_tick = None
+        self._group_filled_slots = set()
         self._group_expected_group_index = group_index
         self._group_expected_attempt = 1
         self._active_group = {
@@ -392,6 +402,7 @@ class ReceiverHistoryExtractor:
             self._group_counter_paused = False
             self._group_received_window_count = 0
             self._group_last_data_tick = None
+            self._group_filled_slots = set()
             self._group_expected_group_index = None
             self._group_expected_attempt = None
             self._group_received_data = False
@@ -464,7 +475,7 @@ class ReceiverHistoryExtractor:
             return True
         start_pointer = {
             "signal_type": "arm",
-            "counter_mode": GROUP_MODE,
+            "counter_mode": self.counter_mode,
             "sender_session_id": self._startup_sender_session_id,
             "message_bit_length": self._startup_message_bit_length,
             "start_at_epoch": start_at_epoch,
@@ -517,13 +528,6 @@ class ReceiverHistoryExtractor:
             raise ValueError(
                 "receiver counter is outside this group's 128-second window"
             )
-        if (
-            self._group_last_data_tick is not None
-            and data_tick_epoch == self._group_last_data_tick
-        ):
-            raise ValueError(
-                "duplicate data pointer within the same UTC second ignored"
-            )
         counter_bits = history_record.get("counter_bits")
         if (
             not isinstance(counter_bits, str)
@@ -532,11 +536,33 @@ class ReceiverHistoryExtractor:
         ):
             raise ValueError("receiver counter bits are invalid")
 
-        local_window_index = self._group_received_window_count
-        if local_window_index >= active["group_window_count"]:
-            raise ValueError(
-                "received more pointers than this group expects"
-            )
+        if self.counter_mode == SLOT_MODE:
+            # Window index comes from the fixed 16-second sub-slot the pointer
+            # landed in, so a lost pointer leaves an empty slot at a KNOWN
+            # position (exact missing-window diagnosis).
+            local_window_index = (
+                data_tick_epoch - group_start_tick_epoch
+            ) // WINDOW_SLOT_SECONDS
+            if not 0 <= local_window_index < active["group_window_count"]:
+                raise ValueError("pointer slot is outside this group's windows")
+            if local_window_index in self._group_filled_slots:
+                raise ValueError(
+                    "duplicate pointer in the same 16-second window slot"
+                )
+        else:
+            # Window index comes from ARRIVAL ORDER within the group.
+            if (
+                self._group_last_data_tick is not None
+                and data_tick_epoch == self._group_last_data_tick
+            ):
+                raise ValueError(
+                    "duplicate data pointer within the same UTC second ignored"
+                )
+            local_window_index = self._group_received_window_count
+            if local_window_index >= active["group_window_count"]:
+                raise ValueError(
+                    "received more pointers than this group expects"
+                )
         message_bit_length = active["message_bit_length"]
         window_index = (
             active["group_index"] * GROUP_WINDOW_COUNT + local_window_index
@@ -621,12 +647,17 @@ class ReceiverHistoryExtractor:
             self._group_expected_group_index = group_metadata["group_index"]
             self._group_expected_attempt = group_metadata["group_attempt"]
             if history_record is not None:
-                # Advance the arrival-order cursor and remember this second so
-                # a duplicate pointer in the same second is not double counted.
+                # GROUP_MODE: advance arrival-order cursor + remember this
+                # second (same-second dedupe). SLOT_MODE: mark this 16s slot
+                # filled so a duplicate in the same slot is ignored.
                 self._group_last_data_tick = int(
                     history_record["clock_tick_epoch"]
                 )
                 self._group_received_window_count += 1
+                if self.counter_mode == SLOT_MODE:
+                    self._group_filled_slots.add(
+                        group_metadata["group_window_index"]
+                    )
         self.store.append_event({
             "event_type": "pointer",
             "session_id": self.session_id,

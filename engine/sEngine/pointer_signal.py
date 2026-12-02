@@ -13,6 +13,7 @@ from scapy.sendrecv import sniff
 
 from engine.arp_anchor import ARP_ANCHOR_FILTER, get_arp_anchor
 from engine.periodic_counter import (
+    GROUP_COUNTER_MODES,
     GROUP_MODE,
     UTC_POINTER_SEND_MAX_PHASE_SECONDS,
     UTC_POINTER_SEND_MIN_PHASE_SECONDS,
@@ -38,13 +39,16 @@ class PointerSignalSender:
         iface=None,
         message_bits="",
         output_file=SIGNAL_LOG_FILE,
+        counter_mode=GROUP_MODE,
     ):
         if not message_bits or any(bit not in "01" for bit in message_bits):
             raise ValueError("message_bits must be a non-empty binary string")
+        if counter_mode not in GROUP_COUNTER_MODES:
+            raise ValueError(f"unsupported counter mode: {counter_mode!r}")
 
         self.iface = iface if iface is not None else conf.iface
         self.message_bits = message_bits
-        self.counter_mode = GROUP_MODE
+        self.counter_mode = counter_mode
         self.session_id = uuid.uuid4().hex[:12]
         self.source_ip = get_if_addr(self.iface)
         self.source_mac = get_if_hwaddr(self.iface)
@@ -194,7 +198,7 @@ class PointerSignalSender:
             fields = [
                 SIGNAL_SIGNATURE,
                 f"event_id={arm_event_id}",
-                f"counter_mode={GROUP_MODE}",
+                f"counter_mode={self.counter_mode}",
                 "signal_type=arm",
                 f"sender_session_id={self.session_id}",
                 f"message_bit_length={len(self.message_bits)}",
@@ -210,7 +214,7 @@ class PointerSignalSender:
                 "source_mac": self.source_mac,
                 "destination_ip": MDNS_GROUP_IP,
                 "destination_port": MDNS_PORT,
-                "counter_mode": GROUP_MODE,
+                "counter_mode": self.counter_mode,
                 "signal_type": "arm",
                 "message_bit_length": len(self.message_bits),
                 "start_at_epoch": start_at_epoch,

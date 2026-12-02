@@ -11,6 +11,7 @@ from pathlib import Path
 
 from engine.periodic_counter import (
     OUTPUT_BITS,
+    GROUP_COUNTER_MODES,
     GROUP_MODE,
 )
 
@@ -26,12 +27,15 @@ class ReceiverHistoryStore:
         buffer_path,
         log_path,
         capacity=BUFFER_CAPACITY,
+        counter_mode=GROUP_MODE,
     ):
         """Pulihkan buffer periodic yang tersimpan atau siapkan buffer baru."""
+        if counter_mode not in GROUP_COUNTER_MODES:
+            raise ValueError(f"unsupported counter mode: {counter_mode!r}")
         self.buffer_path = Path(buffer_path)
         self.log_path = Path(log_path)
         self.capacity = capacity
-        self.counter_mode = GROUP_MODE
+        self.counter_mode = counter_mode
         self.buffer_path.parent.mkdir(parents=True, exist_ok=True)
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         existing, needs_rewrite = self._load_existing()

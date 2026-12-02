@@ -3263,6 +3263,110 @@
       },
       "wire_frame_hex": "01005e0000fb1091d1efef9d08004500019000010000ff11aa89c0a86e2ee00000fb14e914e9017c78d600008500000100010000000003777777076578616d706c6503636f6d000001000117733138323933646266353032342d67322d61312d7731310c5f6863632d706f696e746572045f756470056c6f63616c0000108001000000780118126170703d6863632d706f696e7465722d7631206576656e745f69643d733138323933646266353032342d67322d61312d77313116636f756e7465725f6d6f64653d7574635f67726f757011636f756e7465725f626974733d303030300f77696e646f775f696e6465783d31310f77696e646f775f626974733d30303011636f6d70617265645f626974733d303030156d6573736167655f6269745f6c656e6774683d34371e73656e6465725f73657373696f6e5f69643d3138323933646266353032340d67726f75705f696e6465783d310f67726f75705f617474656d70743d311467726f75705f77696e646f775f696e6465783d331467726f75705f77696e646f775f636f756e743d340b67726f75705f656e643d31",
       "send_status": "sent"
+    },
+    {
+      "event_id": "s33e16ffa4b3d-group-arm-1796213580",
+      "session_id": "33e16ffa4b3d",
+      "timestamp": "2026-12-02T20:12:41.270",
+      "interface": "\\Device\\NPF_{087FD757-EA4B-4CC8-B4E2-481BB410C89E}",
+      "source_ip": "192.168.110.46",
+      "source_mac": "10:91:d1:ef:ef:9d",
+      "destination_ip": "224.0.0.251",
+      "destination_port": 5353,
+      "counter_mode": "utc_group",
+      "signal_type": "arm",
+      "message_bit_length": 8,
+      "start_at_epoch": 1796213580,
+      "wire_frame_hex": "01005e0000fb1091d1efef9d08004500013700010000ff11aae2c0a86e2ee00000fb14e914e90123878000008500000100010000000003777777076578616d706c6503636f6d000001000122733333653136666661346233642d67726f75702d61726d2d313739363231333538300c5f6863632d706f696e746572045f756470056c6f63616c00001080010000007800b4126170703d6863632d706f696e7465722d76312b6576656e745f69643d733333653136666661346233642d67726f75702d61726d2d3137393632313335383016636f756e7465725f6d6f64653d7574635f67726f75700f7369676e616c5f747970653d61726d1e73656e6465725f73657373696f6e5f69643d333365313666666134623364146d6573736167655f6269745f6c656e6774683d381973746172745f61745f65706f63683d31373936323133353830",
+      "send_status": "sent"
+    },
+    {
+      "event_id": "p9ba5404a3e2e46d5",
+      "session_id": "33e16ffa4b3d",
+      "timestamp": "2026-12-02T20:13:11.304",
+      "interface": "\\Device\\NPF_{087FD757-EA4B-4CC8-B4E2-481BB410C89E}",
+      "source_ip": "192.168.110.46",
+      "source_mac": "10:91:d1:ef:ef:9d",
+      "destination_ip": "224.0.0.251",
+      "destination_port": 5353,
+      "counter_mode": "utc_group",
+      "counter_identity": {
+        "sample_no": 12,
+        "window_index": 0
+      },
+      "message_bits": "10110011",
+      "message_bit_length": 8,
+      "match": {
+        "sample_no": 12,
+        "counter_value": 11,
+        "window_index": 0,
+        "window_value": 11,
+        "window_width": 4,
+        "compared_value": 11,
+        "status": "matched",
+        "counter_mode": "utc_group",
+        "group_index": 0,
+        "group_attempt": 1,
+        "group_window_index": 0,
+        "group_window_count": 2,
+        "group_end": false,
+        "group_start_tick_epoch": 1796213580,
+        "sample": {
+          "sample_no": 12,
+          "protocol": "PERIODIC",
+          "counter_mode": "utc_group",
+          "timestamp": "2026-12-02T20:13:11.007",
+          "counter": 11,
+          "bit_value": 11,
+          "clock_tick_epoch": 1796213591
+        }
+      },
+      "wire_frame_hex": "01005e0000fb1091d1efef9d08004500009c00010000ff11ab7dc0a86e2ee00000fb14e914e90088d06100008500000100010000000003777777076578616d706c6503636f6d00000100011170396261353430346133653265343664350c5f6863632d706f696e746572045f756470056c6f63616c000010800100000078002a126170703d6863632d706f696e7465722d763116636f756e7465725f6d6f64653d7574635f67726f7570",
+      "send_status": "sent"
+    },
+    {
+      "event_id": "pb9c986c09a6c4ab5",
+      "session_id": "33e16ffa4b3d",
+      "timestamp": "2026-12-02T20:13:19.309",
+      "interface": "\\Device\\NPF_{087FD757-EA4B-4CC8-B4E2-481BB410C89E}",
+      "source_ip": "192.168.110.46",
+      "source_mac": "10:91:d1:ef:ef:9d",
+      "destination_ip": "224.0.0.251",
+      "destination_port": 5353,
+      "counter_mode": "utc_group",
+      "counter_identity": {
+        "sample_no": 20,
+        "window_index": 1
+      },
+      "message_bits": "10110011",
+      "message_bit_length": 8,
+      "match": {
+        "sample_no": 20,
+        "counter_value": 3,
+        "window_index": 1,
+        "window_value": 3,
+        "window_width": 4,
+        "compared_value": 3,
+        "status": "matched",
+        "counter_mode": "utc_group",
+        "group_index": 0,
+        "group_attempt": 1,
+        "group_window_index": 1,
+        "group_window_count": 2,
+        "group_end": true,
+        "group_start_tick_epoch": 1796213580,
+        "sample": {
+          "sample_no": 20,
+          "protocol": "PERIODIC",
+          "counter_mode": "utc_group",
+          "timestamp": "2026-12-02T20:13:19.010",
+          "counter": 3,
+          "bit_value": 3,
+          "clock_tick_epoch": 1796213599
+        }
+      },
+      "wire_frame_hex": "01005e0000fb1091d1efef9d08004500009c00010000ff11ab7dc0a86e2ee00000fb14e914e90088fafb00008500000100010000000003777777076578616d706c6503636f6d00000100011170623963393836633039613663346162350c5f6863632d706f696e746572045f756470056c6f63616c000010800100000078002a126170703d6863632d706f696e7465722d763116636f756e7465725f6d6f64653d7574635f67726f7570",
+      "send_status": "sent"
     }
   ]
 }

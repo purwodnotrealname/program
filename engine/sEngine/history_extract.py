@@ -6,6 +6,7 @@ import time
 from scapy.all import conf, get_if_list
 
 from engine.periodic_counter import (
+    GROUP_COUNTER_MODES,
     GROUP_MODE,
     GROUP_BUFFER_SECONDS,
     GROUP_COUNTER_SECONDS,
@@ -13,8 +14,10 @@ from engine.periodic_counter import (
     GROUP_WINDOW_COUNT,
     OUTPUT_BITS,
     PERIODIC_COUNTER_INTERVAL_SECONDS,
+    SLOT_MODE,
     UTC_MAX_SAMPLE_PHASE_SECONDS,
     UTC_TICK_PHASE_SECONDS,
+    WINDOW_SLOT_SECONDS,
     counter_for_utc_tick,
     is_utc_minute_anchor_epoch,
     timestamp_now,
@@ -31,14 +34,17 @@ class ICDExtractor:
         matcher=None,
         on_match=None,
         on_start=None,
+        counter_mode=GROUP_MODE,
     ):
+        if counter_mode not in GROUP_COUNTER_MODES:
+            raise ValueError(f"unsupported counter mode: {counter_mode!r}")
         if not callable(on_start):
             raise ValueError("Periodic-B requires an on_start pointer callback")
         if not callable(on_match):
             raise ValueError("Periodic-B requires a data-pointer callback")
 
         self.iface = iface
-        self.counter_mode = GROUP_MODE
+        self.counter_mode = counter_mode
         self.matcher = matcher
         self.on_match = on_match
         self.on_start = on_start
@@ -53,7 +59,18 @@ class ICDExtractor:
         clock_tick_epoch=None,
         group_info=None,
         display_sample_no=None,
+        slot_window_index=None,
+        allow_match=True,
     ):
+        """Record one counter sample and, if due, match+send a pointer.
+
+        ``slot_window_index`` selects SLOT_MODE: the pinned window for the
+        current 16-second sub-slot is matched directly (not the sequential
+        pointer). ``allow_match=False`` records the sample only (used once a
+        slot has already sent its pointer). When ``slot_window_index`` is None
+        the ordinary GROUP_MODE sequential match is used. Returns the match
+        ``attempt`` dict (or None).
+        """
         if clock_tick_epoch is None or self._utc_start_tick_epoch is None:
             raise RuntimeError("UTC start tick has not been initialized")
         counter_anchor_epoch = self._utc_start_tick_epoch
@@ -76,17 +93,31 @@ class ICDExtractor:
             display_sample_no = sample_no
 
         attempt = None
-        match_result = None
-        can_match = self.matcher is not None and not self.matcher.is_complete
-        if can_match and group_info is not None:
-            group_start = group_info["group_index"] * GROUP_WINDOW_COUNT
-            group_end = group_start + group_info["group_window_count"]
-            can_match = group_start <= self.matcher.pointer < group_end
-        if can_match:
-            attempt = self.matcher.try_match(
-                bit_value=counter,
-                sample_no=sample_no,
-            )
+        if not allow_match:
+            pass
+        elif slot_window_index is not None:
+            # SLOT_MODE: match exactly the window pinned to this 16s sub-slot.
+            if (
+                self.matcher is not None
+                and 0 <= slot_window_index < len(self.matcher.windows)
+            ):
+                attempt = self.matcher.try_match_window(
+                    slot_window_index,
+                    counter,
+                    sample_no,
+                )
+        else:
+            can_match = self.matcher is not None and not self.matcher.is_complete
+            if can_match and group_info is not None:
+                group_start = group_info["group_index"] * GROUP_WINDOW_COUNT
+                group_end = group_start + group_info["group_window_count"]
+                can_match = group_start <= self.matcher.pointer < group_end
+            if can_match:
+                attempt = self.matcher.try_match(
+                    bit_value=counter,
+                    sample_no=sample_no,
+                )
+        if attempt is not None:
             attempt["counter_mode"] = self.counter_mode
             if group_info is not None:
                 attempt.update(group_info)
@@ -112,12 +143,10 @@ class ICDExtractor:
             )
             if attempt["status"] == "matched" and self.on_match is not None:
                 try:
-                    match_result = self.on_match(
-                        {**attempt, "sample": record}
-                    )
+                    self.on_match({**attempt, "sample": record})
                 except Exception as exc:
                     print(f"       - pointer signal failed: {exc}", flush=True)
-        return match_result
+        return attempt
 
     def _start_grouped_utc(self, start_reference):
         """Run groups on a fixed UTC schedule with a fixed receive buffer."""
@@ -237,6 +266,132 @@ class ICDExtractor:
             flush=True,
         )
 
+    def _start_grouped_utc_slotted(self, start_reference):
+        """SLOT_MODE: pin each group window to a fixed 16-second sub-slot.
+
+        Window k of a group is sent only during sub-slot k
+        ``[group_start + k*16, group_start + (k+1)*16)``, at the second where
+        the counter matches window k's value. Exactly one pointer per slot, so
+        an empty slot lets the receiver pinpoint the exact missing window.
+        """
+        if isinstance(start_reference, bool) or not isinstance(
+            start_reference, int
+        ) or not is_utc_minute_anchor_epoch(start_reference):
+            raise ValueError(
+                "UTC group mode requires the shared next-second-00 anchor"
+            )
+        if self.matcher is None:
+            raise ValueError("UTC group mode requires a message matcher")
+
+        self._utc_start_tick_epoch = start_reference
+        total_windows = len(self.matcher.windows)
+        total_groups = (
+            total_windows + GROUP_WINDOW_COUNT - 1
+        ) // GROUP_WINDOW_COUNT
+        for group_index in range(total_groups):
+            group_start = group_index * GROUP_WINDOW_COUNT
+            group_end = min(group_start + GROUP_WINDOW_COUNT, total_windows)
+            group_window_count = group_end - group_start
+            group_start_tick_epoch = (
+                start_reference + group_index * GROUP_SLOT_SECONDS
+            )
+            group_counter_end_epoch = (
+                group_start_tick_epoch + GROUP_COUNTER_SECONDS
+            )
+            group_slot_end_epoch = group_start_tick_epoch + GROUP_SLOT_SECONDS
+            print(
+                f"Group {group_index + 1}/{total_groups} (slot mode): "
+                f"{group_window_count} window(s) in fixed "
+                f"{WINDOW_SLOT_SECONDS}s sub-slots; {GROUP_COUNTER_SECONDS}s "
+                f"counter + {GROUP_BUFFER_SECONDS}s buffer.",
+                flush=True,
+            )
+
+            sent_slots = set()
+            next_tick_epoch = group_start_tick_epoch
+            group_display_sample_count = 0
+            while next_tick_epoch < group_counter_end_epoch:
+                delay = next_tick_epoch + UTC_TICK_PHASE_SECONDS - time.time()
+                if delay > 0:
+                    time.sleep(delay)
+
+                now_epoch = time.time()
+                due_tick_epoch = utc_tick_epoch(now_epoch)
+                if due_tick_epoch < next_tick_epoch:
+                    continue
+                if due_tick_epoch >= group_counter_end_epoch:
+                    break
+                if due_tick_epoch > next_tick_epoch:
+                    skipped = due_tick_epoch - next_tick_epoch
+                    print(
+                        f"Skipped {skipped} late UTC counter tick(s).",
+                        flush=True,
+                    )
+                    next_tick_epoch = due_tick_epoch
+
+                phase = now_epoch - int(now_epoch)
+                if phase > UTC_MAX_SAMPLE_PHASE_SECONDS:
+                    print(
+                        f"Skipped late UTC tick {next_tick_epoch}; "
+                        f"sample phase was {phase:.3f}s.",
+                        flush=True,
+                    )
+                    next_tick_epoch += 1
+                    continue
+
+                slot = (
+                    next_tick_epoch - group_start_tick_epoch
+                ) // WINDOW_SLOT_SECONDS
+                in_range = 0 <= slot < group_window_count
+                do_match = in_range and slot not in sent_slots
+                group_info = {
+                    "group_index": group_index,
+                    "group_attempt": 1,
+                    "group_window_index": slot,
+                    "group_window_count": group_window_count,
+                    "group_end": (group_start + slot + 1) == group_end,
+                    "group_start_tick_epoch": group_start_tick_epoch,
+                }
+                group_display_sample_count += 1
+                attempt = self._process_periodic_sample(
+                    self.sample_count + 1,
+                    clock_tick_epoch=next_tick_epoch,
+                    group_info=group_info,
+                    display_sample_no=group_display_sample_count,
+                    slot_window_index=group_start + slot if in_range else None,
+                    allow_match=do_match,
+                )
+                if attempt is not None and attempt.get("status") == "matched":
+                    sent_slots.add(slot)
+                next_tick_epoch += 1
+
+            if len(sent_slots) < group_window_count:
+                self.matcher.mark_group_unsolved(group_index)
+                print(
+                    f"Group {group_index + 1} reached its fixed "
+                    f"{GROUP_COUNTER_SECONDS}s deadline; "
+                    f"{len(sent_slots)}/{group_window_count} window slots sent.",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"Group {group_index + 1} sender matching complete "
+                    f"({group_window_count} slots); keeping the fixed schedule "
+                    "through the buffer.",
+                    flush=True,
+                )
+
+            while time.time() < group_slot_end_epoch:
+                remaining = group_slot_end_epoch - time.time()
+                if remaining > 0:
+                    time.sleep(min(0.2, remaining))
+
+        print(
+            f"All {total_groups} group slot(s) finished on the fixed "
+            f"{GROUP_SLOT_SECONDS}s schedule.",
+            flush=True,
+        )
+
     def _start_periodic(self, start_reference):
         self.t0_wallclock = timestamp_now()
         if self.iface is None:
@@ -268,7 +423,10 @@ class ICDExtractor:
                 "UTC group mode requires the shared startup tick epoch"
             )
         self._utc_start_tick_epoch = start_reference
-        self._start_grouped_utc(start_reference)
+        if self.counter_mode == SLOT_MODE:
+            self._start_grouped_utc_slotted(start_reference)
+        else:
+            self._start_grouped_utc(start_reference)
 
     def start(self):
         print(
