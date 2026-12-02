@@ -147,69 +147,26 @@ class ReceiverSecretBitsStore:
         empty_status="buffer_empty",
         group_metadata=None,
     ):
-        """Hubungkan pointer ke counter terbaru dan tambahkan bit unik ke secret.
+        """Link a content-free pointer to the receiver's current counter and
+        store the resulting group window.
 
-        Dipanggil oleh ``ReceiverHistoryExtractor`` setelah start-pointer dan ARP
-        anchor memastikan run sudah tersinkronisasi.
+        Dipanggil oleh ``ReceiverHistoryExtractor`` setelah startup arm dan ARP
+        anchor memastikan run tersinkronisasi. ``group_metadata`` selalu ada
+        karena Periodic-B hanya memakai satu mode (grup).
         """
-        existing_ids = {
-            chunk.get("history_record_id") for chunk in self.data["chunks"]
-        }
+        if group_metadata is None:
+            raise ValueError("record_pointer requires group metadata")
         pointer_event = {
             "pointer_no": len(self.data["pointer_events"]) + 1,
             "pointer": pointer_record,
             "buffer_snapshot": list(buffer_snapshot or []),
             "status": empty_status,
         }
-
-        if group_metadata is not None:
-            return self._record_group_pointer(
-                pointer_event,
-                history_record,
-                group_metadata,
-            )
-
-        if history_record is not None:
-            bits = history_record["counter_bits"]
-            if len(bits) != OUTPUT_BITS or any(bit not in "01" for bit in bits):
-                raise ValueError(
-                    f"Counter record does not contain {OUTPUT_BITS} valid bits"
-                )
-
-            record_no = history_record.get("sample_no", "unknown")
-            history_record_id = (
-                f"{history_record.get('session_id', 'unknown')}:{record_no}"
-            )
-            if history_record_id in existing_ids:
-                pointer_event["status"] = "counter_already_added"
-                pointer_event["counter"] = history_record["counter"]
-                pointer_event["bits"] = bits
-            else:
-                chunk = {
-                    "chunk_no": len(self.data["chunks"]) + 1,
-                    "history_record_id": history_record_id,
-                    "counter": history_record["counter"],
-                    "bits": bits,
-                    "pointer_no": pointer_event["pointer_no"],
-                }
-                if "group_runs" in self.data:
-                    legacy_bits = self.data.setdefault(
-                        "legacy_secret_bits",
-                        self.data.get("secret_bits", ""),
-                    )
-                    legacy_bits += bits
-                    self._set_secret_bits(legacy_bits)
-                else:
-                    self.data["secret_bits"] += bits
-                    self.data["bit_length"] = len(self.data["secret_bits"])
-                self.data["chunks"].append(chunk)
-                pointer_event["status"] = "counter_added"
-                pointer_event["counter"] = history_record["counter"]
-                pointer_event["bits"] = bits
-
-        self.data["pointer_events"].append(pointer_event)
-        self._save()
-        return pointer_event
+        return self._record_group_pointer(
+            pointer_event,
+            history_record,
+            group_metadata,
+        )
 
     def _record_group_pointer(
         self, pointer_event, history_record, group_metadata
@@ -383,9 +340,7 @@ class ReceiverSecretBitsStore:
         })
 
     def _rebuild_grouped_secret_bits(self):
-        """Merge retries into runs and expose only the latest run as secret."""
-        if "legacy_secret_bits" not in self.data:
-            self.data["legacy_secret_bits"] = self.data.get("secret_bits", "")
+        """Expose the latest sender run's contiguous bits as the secret."""
         group_runs = self.data.get("group_runs", [])
         for run in group_runs:
             message_bit_length = run["message_bit_length"]
@@ -418,11 +373,7 @@ class ReceiverSecretBitsStore:
             run["secret_bits"] = run_bits
             run["bit_length"] = len(run_bits)
             run["complete"] = complete and len(run_bits) == message_bit_length
-        latest_bits = (
-            group_runs[-1]["secret_bits"]
-            if group_runs
-            else self.data["legacy_secret_bits"]
-        )
+        latest_bits = group_runs[-1]["secret_bits"] if group_runs else ""
         self._set_secret_bits(latest_bits)
 
     def _set_secret_bits(self, bits):

@@ -5,44 +5,44 @@
   "buffered_count": 4,
   "counters": [
     {
-      "session_id": "08ebd786722344909f2c91a730b19b30",
-      "sample_no": 163,
+      "session_id": "1301340b6df84735b032339289a3aa1d",
+      "sample_no": 2048,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group",
-      "timestamp": "2026-12-02T14:32:47.009",
-      "counter": 2,
-      "counter_bits": "0010",
-      "clock_tick_epoch": 1796193167
-    },
-    {
-      "session_id": "08ebd786722344909f2c91a730b19b30",
-      "sample_no": 162,
-      "protocol": "PERIODIC",
-      "counter_mode": "utc_group",
-      "timestamp": "2026-12-02T14:32:46.009",
-      "counter": 1,
-      "counter_bits": "0001",
-      "clock_tick_epoch": 1796193166
-    },
-    {
-      "session_id": "08ebd786722344909f2c91a730b19b30",
-      "sample_no": 161,
-      "protocol": "PERIODIC",
-      "counter_mode": "utc_group",
-      "timestamp": "2026-12-02T14:32:45.015",
-      "counter": 0,
-      "counter_bits": "0000",
-      "clock_tick_epoch": 1796193165
-    },
-    {
-      "session_id": "08ebd786722344909f2c91a730b19b30",
-      "sample_no": 160,
-      "protocol": "PERIODIC",
-      "counter_mode": "utc_group",
-      "timestamp": "2026-12-02T14:32:44.012",
+      "timestamp": "2026-12-02T16:05:22.004",
       "counter": 15,
       "counter_bits": "1111",
-      "clock_tick_epoch": 1796193164
+      "clock_tick_epoch": 1796198722
+    },
+    {
+      "session_id": "1301340b6df84735b032339289a3aa1d",
+      "sample_no": 2047,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-02T16:05:21.017",
+      "counter": 14,
+      "counter_bits": "1110",
+      "clock_tick_epoch": 1796198721
+    },
+    {
+      "session_id": "1301340b6df84735b032339289a3aa1d",
+      "sample_no": 2046,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-02T16:05:20.005",
+      "counter": 13,
+      "counter_bits": "1101",
+      "clock_tick_epoch": 1796198720
+    },
+    {
+      "session_id": "1301340b6df84735b032339289a3aa1d",
+      "sample_no": 2045,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group",
+      "timestamp": "2026-12-02T16:05:19.010",
+      "counter": 12,
+      "counter_bits": "1100",
+      "clock_tick_epoch": 1796198719
     }
   ]
 }

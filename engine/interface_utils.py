@@ -2,11 +2,6 @@
 
 from scapy.all import conf, get_if_list
 
-from engine.periodic_counter import (
-    GROUP_MODE,
-    UTC_MODE,
-)
-
 
 def list_interfaces():
     """Ambil identifier adapter yang akan diberikan ke Scapy."""
@@ -50,26 +45,3 @@ def choose_network_interface(prompt):
             return interfaces[index]
         except (ValueError, IndexError):
             print("Invalid selection. Enter one of the listed indexes.")
-
-
-def choose_counter_mode():
-    """Let sender and receiver select the same counter clock strategy."""
-    print("Counter modes:")
-    print(
-        "  [1] UTC-derived: counter follows shared UTC seconds, modulo 16 "
-        "from the startup anchor; sync clocks and start receiver first"
-    )
-    print(
-        "  [2] UTC start anchor + fixed 128-second groups and 5-second buffers; "
-        "up to 8 pointers per group; incomplete groups are marked unsolved "
-        "and both sides advance automatically; start receiver first and sync clocks"
-    )
-    while True:
-        choice = input(
-            "Select counter mode (sender and receiver must choose the same): "
-        ).strip()
-        if choice == "1":
-            return UTC_MODE
-        if choice == "2":
-            return GROUP_MODE
-        print("Invalid selection. Enter 1 or 2.")

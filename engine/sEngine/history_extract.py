@@ -13,9 +13,7 @@ from engine.periodic_counter import (
     GROUP_WINDOW_COUNT,
     OUTPUT_BITS,
     PERIODIC_COUNTER_INTERVAL_SECONDS,
-    UTC_COUNTER_MODES,
     UTC_MAX_SAMPLE_PHASE_SECONDS,
-    UTC_MODE,
     UTC_TICK_PHASE_SECONDS,
     counter_for_utc_tick,
     is_utc_minute_anchor_epoch,
@@ -33,17 +31,14 @@ class ICDExtractor:
         matcher=None,
         on_match=None,
         on_start=None,
-        counter_mode=UTC_MODE,
     ):
-        if counter_mode not in UTC_COUNTER_MODES:
-            raise ValueError("ICDExtractor supports UTC or UTC group mode")
         if not callable(on_start):
             raise ValueError("Periodic-B requires an on_start pointer callback")
-        if counter_mode == GROUP_MODE and not callable(on_match):
-            raise ValueError("UTC group mode requires a data-pointer callback")
+        if not callable(on_match):
+            raise ValueError("Periodic-B requires a data-pointer callback")
 
         self.iface = iface
-        self.counter_mode = counter_mode
+        self.counter_mode = GROUP_MODE
         self.matcher = matcher
         self.on_match = on_match
         self.on_start = on_start
@@ -62,7 +57,7 @@ class ICDExtractor:
         if clock_tick_epoch is None or self._utc_start_tick_epoch is None:
             raise RuntimeError("UTC start tick has not been initialized")
         counter_anchor_epoch = self._utc_start_tick_epoch
-        if self.counter_mode == GROUP_MODE and group_info is not None:
+        if group_info is not None:
             counter_anchor_epoch = group_info["group_start_tick_epoch"]
         counter = counter_for_utc_tick(clock_tick_epoch, counter_anchor_epoch)
         record = {
@@ -83,7 +78,7 @@ class ICDExtractor:
         attempt = None
         match_result = None
         can_match = self.matcher is not None and not self.matcher.is_complete
-        if can_match and self.counter_mode == GROUP_MODE and group_info is not None:
+        if can_match and group_info is not None:
             group_start = group_info["group_index"] * GROUP_WINDOW_COUNT
             group_end = group_start + group_info["group_window_count"]
             can_match = group_start <= self.matcher.pointer < group_end
@@ -266,64 +261,14 @@ class ICDExtractor:
             )
         print("Press Ctrl+C to stop and save results.\n", flush=True)
 
-        if self.counter_mode in UTC_COUNTER_MODES:
-            if isinstance(start_reference, bool) or not isinstance(
-                start_reference, int
-            ):
-                raise ValueError(
-                    "UTC mode requires the shared startup tick epoch"
-                )
-            self._utc_start_tick_epoch = start_reference
-            if self.counter_mode == GROUP_MODE:
-                self._start_grouped_utc(start_reference)
-                return
-            next_tick_epoch = start_reference
-            while self.matcher is None or not self.matcher.is_complete:
-                deadline = next_tick_epoch + UTC_TICK_PHASE_SECONDS
-                delay = deadline - time.time()
-                if delay > 0:
-                    time.sleep(delay)
-
-                now_epoch = time.time()
-                due_tick_epoch = utc_tick_epoch(now_epoch)
-                if due_tick_epoch < next_tick_epoch:
-                    continue
-                if due_tick_epoch > next_tick_epoch:
-                    if self.sample_count == 0:
-                        raise RuntimeError(
-                            "Shared UTC start tick was missed; restart both "
-                            "sender and receiver."
-                        )
-                    skipped = due_tick_epoch - next_tick_epoch
-                    print(
-                        f"Skipped {skipped} late UTC counter tick(s).",
-                        flush=True,
-                    )
-                    next_tick_epoch = due_tick_epoch
-
-                phase = now_epoch - int(now_epoch)
-                if phase > UTC_MAX_SAMPLE_PHASE_SECONDS:
-                    if self.sample_count == 0:
-                        raise RuntimeError(
-                            "First UTC counter tick was too late; restart both "
-                            "sender and receiver."
-                        )
-                    print(
-                        f"Skipped late UTC tick {next_tick_epoch}; "
-                        f"sample phase was {phase:.3f}s.",
-                        flush=True,
-                    )
-                    next_tick_epoch += 1
-                    continue
-
-                self._process_periodic_sample(
-                    self.sample_count + 1,
-                    clock_tick_epoch=next_tick_epoch,
-                )
-                next_tick_epoch += 1
-            return
-
-        raise RuntimeError(f"unsupported counter mode: {self.counter_mode!r}")
+        if isinstance(start_reference, bool) or not isinstance(
+            start_reference, int
+        ):
+            raise ValueError(
+                "UTC group mode requires the shared startup tick epoch"
+            )
+        self._utc_start_tick_epoch = start_reference
+        self._start_grouped_utc(start_reference)
 
     def start(self):
         print(
