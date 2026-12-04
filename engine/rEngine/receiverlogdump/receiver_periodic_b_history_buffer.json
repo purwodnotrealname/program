@@ -5,44 +5,44 @@
   "buffered_count": 4,
   "counters": [
     {
-      "session_id": "9e8f4e655fff43d69bd27196b23224c3",
-      "sample_no": 2048,
+      "session_id": "015debcabf5b4e0b833ba2c372c3e180",
+      "sample_no": 17,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group_slot",
-      "timestamp": "2026-12-02T21:37:22.010",
+      "timestamp": "2026-12-04T12:46:16.011",
+      "counter": 0,
+      "counter_bits": "0000",
+      "clock_tick_epoch": 1796359576
+    },
+    {
+      "session_id": "015debcabf5b4e0b833ba2c372c3e180",
+      "sample_no": 16,
+      "protocol": "PERIODIC",
+      "counter_mode": "utc_group_slot",
+      "timestamp": "2026-12-04T12:46:15.013",
       "counter": 15,
       "counter_bits": "1111",
-      "clock_tick_epoch": 1796218642
+      "clock_tick_epoch": 1796359575
     },
     {
-      "session_id": "9e8f4e655fff43d69bd27196b23224c3",
-      "sample_no": 2047,
+      "session_id": "015debcabf5b4e0b833ba2c372c3e180",
+      "sample_no": 15,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group_slot",
-      "timestamp": "2026-12-02T21:37:21.013",
+      "timestamp": "2026-12-04T12:46:14.016",
       "counter": 14,
       "counter_bits": "1110",
-      "clock_tick_epoch": 1796218641
+      "clock_tick_epoch": 1796359574
     },
     {
-      "session_id": "9e8f4e655fff43d69bd27196b23224c3",
-      "sample_no": 2046,
+      "session_id": "015debcabf5b4e0b833ba2c372c3e180",
+      "sample_no": 14,
       "protocol": "PERIODIC",
       "counter_mode": "utc_group_slot",
-      "timestamp": "2026-12-02T21:37:20.020",
+      "timestamp": "2026-12-04T12:46:13.001",
       "counter": 13,
       "counter_bits": "1101",
-      "clock_tick_epoch": 1796218640
-    },
-    {
-      "session_id": "9e8f4e655fff43d69bd27196b23224c3",
-      "sample_no": 2045,
-      "protocol": "PERIODIC",
-      "counter_mode": "utc_group_slot",
-      "timestamp": "2026-12-02T21:37:19.011",
-      "counter": 12,
-      "counter_bits": "1100",
-      "clock_tick_epoch": 1796218639
+      "clock_tick_epoch": 1796359573
     }
   ]
 }
